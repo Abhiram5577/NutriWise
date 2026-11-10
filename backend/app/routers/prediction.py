@@ -1,7 +1,9 @@
-"""ML Prediction router proxying requests to the NutriWise ML microservice with strict auth and user isolation."""
+"""ML Prediction router proxying requests to the NutriWise ML microservice with strict auth, user isolation, and in-process fallback."""
 
 import os
+import sys
 from datetime import date
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -19,11 +21,64 @@ router = APIRouter(tags=["ML Predictions"])
 
 ML_SERVICE_URL = os.getenv("ML_SERVICE_URL", "http://127.0.0.1:8001")
 
+# Lazy-loaded in-process predictor fallback
+_in_process_predictor = None
+
+def _get_in_process_predictor():
+    global _in_process_predictor
+    if _in_process_predictor is None:
+        ml_src_path = str((Path(__file__).resolve().parent.parent.parent.parent / "ml" / "src").resolve())
+        if ml_src_path not in sys.path:
+            sys.path.insert(0, ml_src_path)
+        from predictor import NutritionalRiskPredictor
+        _in_process_predictor = NutritionalRiskPredictor()
+    return _in_process_predictor
+
+
+def _predict_in_process(endpoint: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Execute prediction in-process when the standalone HTTP microservice is unreachable."""
+    predictor = _get_in_process_predictor()
+    ml_src_path = str((Path(__file__).resolve().parent.parent.parent.parent / "ml" / "src").resolve())
+    if ml_src_path not in sys.path:
+        sys.path.insert(0, ml_src_path)
+    
+    clean_endpoint = endpoint.lstrip("/")
+    if clean_endpoint in ("predict/from-app", "api/predict/from-app"):
+        from integration import build_prediction_request
+        feature_payload, data_gaps, field_mapping = build_prediction_request(
+            health_profile=payload.get("health_profile", {}),
+            food_diary_entries=payload.get("food_diary_entries", []),
+            symptoms=payload.get("symptoms", []),
+            requested_targets=payload.get("requested_targets"),
+            target_date=payload.get("target_date"),
+            allow_zero_baseline=bool(payload.get("allow_zero_baseline", False)),
+        )
+        targets = feature_payload.pop("requested_targets", None)
+        results = predictor.predict(feature_payload, requested_targets=targets)
+        return {
+            "status": "success",
+            "message": "Risk estimates generated from application data (in-process fallback)",
+            "data": results,
+            "data_gaps": data_gaps,
+            "field_mapping": field_mapping,
+        }
+    elif clean_endpoint in ("predict", "api/predict"):
+        req_payload = dict(payload)
+        targets = req_payload.pop("requested_targets", None)
+        results = predictor.predict(req_payload, requested_targets=targets)
+        return {
+            "status": "success",
+            "message": "Deficiency predictions generated (in-process fallback)",
+            "data": results,
+        }
+    else:
+        raise ValueError(f"Unknown in-process prediction endpoint: {endpoint}")
+
 
 async def forward_to_ml(endpoint: str, payload: Dict[str, Any]) -> Dict[str, Any]:
     url = f"{ML_SERVICE_URL.rstrip('/')}/{endpoint.lstrip('/')}"
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=5.0) as client:
             resp = await client.post(url, json=payload)
             if resp.status_code >= 400:
                 raise HTTPException(
@@ -31,16 +86,15 @@ async def forward_to_ml(endpoint: str, payload: Dict[str, Any]) -> Dict[str, Any
                     detail=resp.json() if "application/json" in resp.headers.get("content-type", "") else resp.text,
                 )
             return resp.json()
-    except httpx.ConnectError:
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                f"NutriWise ML prediction service is offline at {ML_SERVICE_URL}. "
-                "Please start it with: 'cd ml/src && python -m uvicorn api:app --port 8001 --reload'"
-            ),
-        )
-    except httpx.TimeoutException:
-        raise HTTPException(status_code=504, detail="ML prediction service timed out.")
+    except (httpx.ConnectError, httpx.TimeoutException):
+        # Fallback to direct in-process ML predictor
+        try:
+            return _predict_in_process(endpoint, payload)
+        except Exception as in_proc_err:
+            raise HTTPException(
+                status_code=503,
+                detail=f"ML service unreachable and in-process fallback failed: {in_proc_err}",
+            )
 
 
 class PersonalPredictionRequest(BaseModel):

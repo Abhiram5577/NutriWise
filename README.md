@@ -87,11 +87,39 @@ The app will be available at **http://localhost:5173**.
 | GET | `/api/health` | Server health check |
 | GET | `/api/health/db` | Database connectivity check |
 
-### Authentication (Stubs)
+### Authentication (JWT)
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/auth/register` | Register (coming soon) |
-| POST | `/api/auth/login` | Login (coming soon) |
+| POST | `/api/auth/register` | User registration with bcrypt hashing |
+| POST | `/api/auth/login` | User login returning JWT access token |
+| GET | `/api/auth/me` | Fetch authenticated user details |
+
+### ML Predictions & Risk Assessment
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/predict/me` | Run personalized deficiency risk analysis for authenticated user |
+| POST | `/api/predict/demo` | Run simulated scenario assessment (demo archetypes) |
+| POST | `/api/predict` | Direct raw-feature prediction endpoint |
+| POST | `/api/predict/from-app` | Map app structures to features and compute deficiency risks |
+
+### Personalized Dietary Recommendations
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/recommendations/catalog` | List food recommendation catalog & RDA benchmarks |
+| POST | `/api/recommendations/me` | Generate personalized food recommendations from ML risk assessment |
+| POST | `/api/recommendations/demo` | Generate simulated food recommendations based on preference & allergy filters |
+
+### 7-Day Meal Planner (Phase 2)
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/meal-plan/current` | Retrieve the active 7-day personalized meal plan |
+| POST | `/api/meal-plan/generate` | Generate a new 7-day deficiency-correcting meal plan |
+
+### Recipe Integration (Phase 2)
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/recipes/search` | Search recipes matching food recommendations |
+| GET | `/api/recipes/:id` | Get detailed preparation instructions and ingredients |
 
 ### Food Diary (CRUD)
 | Method | Endpoint | Description |
@@ -128,18 +156,25 @@ The app will be available at **http://localhost:5173**.
 
 ```
 NutriWise/
-├── frontend/           # React + Vite
+├── frontend/           # React 18 + Vite 5 SPA
 │   ├── src/
-│   │   ├── api/        # Axios client
-│   │   ├── components/ # Reusable UI
-│   │   └── pages/      # Route pages
+│   │   ├── api/        # Axios API client modules
+│   │   ├── components/ # Reusable UI components & layouts
+│   │   ├── context/    # Global state (AuthContext)
+│   │   └── pages/      # Route pages (Dashboard, FoodDiary, HealthProfile, Symptoms, BloodTests, AiInsights)
 │   └── ...
-├── backend/            # Python FastAPI
+├── backend/            # Python FastAPI Backend
 │   ├── app/
-│   │   ├── models/     # SQLAlchemy ORM
-│   │   ├── schemas/    # Pydantic validation
-│   │   └── routers/    # API endpoints
-│   └── ...
+│   │   ├── models/     # SQLAlchemy ORM models
+│   │   ├── schemas/    # Pydantic request/response schemas
+│   │   ├── routers/    # Modular route controllers
+│   │   └── services/   # Business logic (nutrition APIs, recommendation catalog)
+│   └── requirements.txt
+├── ml/                 # ML Nutritional Deficiency Detection Engine
+│   ├── src/            # Feature engineering, SHAP explainability, model training, predictor
+│   ├── models/         # Trained XGBoost & Random Forest models (.pkl)
+│   └── data/           # NHANES synthetic demographic, dietary, and biomarker datasets
+├── tests/              # Automated unit and integration test suite
 └── README.md
 ```
 
@@ -147,11 +182,13 @@ NutriWise/
 
 | Table | Purpose |
 |-------|---------|
-| `users` | User accounts and auth |
-| `health_profiles` | Biometrics and preferences |
-| `food_diary_entries` | Meal logs with nutrients |
-| `symptoms` | Health symptom tracking |
-| `lab_results` | Blood/lab test values |
+| `users` | User accounts, credentials, and authentication |
+| `health_profiles` | Biometrics, dietary preferences, and allergies |
+| `food_diary_entries` | Meal logs with macro and micronutrient breakdown |
+| `symptoms` | Clinical health symptom tracking and severity scores |
+| `lab_results` | Blood biomarker test values (Hb, Vit D, B12, Iron, Calcium) |
+| `meal_plans` | Personalized 7-day deficiency-correcting meal plans |
+| `meal_plan_days` | Daily meal slots (breakfast, lunch, dinner, snack) and recipes |
 
 ## 🔒 Environment Variables
 
@@ -161,6 +198,9 @@ All secrets are loaded from `.env` files. **Never commit real credentials.**
 ```
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/nutriwise
 SECRET_KEY=your-secret-key
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+ML_SERVICE_URL=http://127.0.0.1:8001
 NUTRITION_API_KEY=your-api-key
 ```
 
@@ -169,17 +209,25 @@ NUTRITION_API_KEY=your-api-key
 VITE_API_URL=http://localhost:8000
 ```
 
-## 📌 Current Status: Week 1 & Week 2 (100% Complete)
+## 📌 Implementation Phases & Roadmap
 
-✅ Project structure & decoupled architecture  
-✅ FastAPI backend with CORS & JWT Authentication  
-✅ PostgreSQL connection + ORM models (Users, Health Profile, Food Diary, Symptoms, Lab Results)  
-✅ User registration and login flows with password hashing  
-✅ Complete Health Profile Module (Age, Gender, Height, Weight, Conditions, Allergies, Goals)  
-✅ Interactive Food Diary UI with full CRUD operations  
-✅ Daily macro & micronutrient totals calculation  
-✅ Nutrition API integration (Open Food Facts + USDA standard baseline reference)  
-✅ Clinical symptom assessment questionnaire (Fatigue, Hair loss, Skin conditions, Muscle weakness, Mood-related symptoms)  
-✅ Structured blood test input panels (Hemoglobin, Vitamin D, Vitamin B12, Iron, Calcium)  
-✅ Cross-user security and full data isolation  
-  
+### Phase 1: Foundation & Existing Issues Resolution (Completed)
+- ✅ Standardized project architecture across frontend, backend, and ML services.
+- ✅ Full JWT authentication and cross-user data isolation.
+- ✅ Health profile, food diary CRUD, clinical symptoms, and lab results modules.
+- ✅ Unified ML prediction integration with automatic in-process fallback and optional standalone microservice.
+- ✅ Rule-based deficiency-to-food recommendation engine with dietary and allergen exclusions.
+- ✅ Comprehensive automated test suite passing with 100% success rate across core routes and services.
+
+### Phase 2: Feature Expansion & Design (In Progress)
+- 🔄 **7-Day Personalized Meal Planner**: Daily breakfast, lunch, dinner, and snack suggestions addressing specific deficiency risks while respecting dietary restrictions and allergies.
+- 🔄 **Recipe Recommendation Integration**: Direct links to open recipe sources providing step-by-step preparation instructions and local ingredient substitutions.
+- 🔄 **Enhanced Health Dashboard**: Interactive nutrient intake trend charts (daily intake vs. RDA targets) and food diary calendar viewer.
+- 🔄 **Longitudinal Progress Tracking**: Monitoring deficiency risk score improvements over 4, 8, and 12 weeks of plan adherence.
+- 🔄 **Blood Test Document Upload**: Optional lab report PDF/image upload pipeline.
+- 🔄 **Responsive UI Refinement**: Modernized navigation and tablet/mobile optimized layout.
+
+### Phase 3: System Testing, Final QA & Documentation (Upcoming)
+- End-to-end integration testing across all interactive workflows.
+- Performance and API latency benchmarking under concurrent workloads.
+- Comprehensive deployment guides, evaluation reports, and presentation artifacts.

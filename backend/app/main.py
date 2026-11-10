@@ -7,7 +7,19 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import Base, engine, check_db_connection
-from app.routers import auth, food_diary, health_profile, symptom, lab_result, nutrition, prediction, recommendations
+from app.routers import (
+    auth,
+    food_diary,
+    health_profile,
+    symptom,
+    lab_result,
+    nutrition,
+    prediction,
+    recommendations,
+    meal_plans,
+    recipes,
+    progress,
+)
 
 logger = logging.getLogger("nutriwise")
 
@@ -68,6 +80,9 @@ app.include_router(lab_result.router)
 app.include_router(nutrition.router)
 app.include_router(prediction.router)
 app.include_router(recommendations.router)
+app.include_router(meal_plans.router)
+app.include_router(recipes.router)
+app.include_router(progress.router)
 
 
 @app.get("/", tags=["Root"])

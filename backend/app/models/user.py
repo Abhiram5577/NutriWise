@@ -23,3 +23,4 @@ class User(Base):
     food_diary_entries = relationship("FoodDiaryEntry", back_populates="user")
     symptoms = relationship("Symptom", back_populates="user")
     lab_results = relationship("LabResult", back_populates="user")
+    meal_plans = relationship("MealPlan", back_populates="user", cascade="all, delete-orphan")

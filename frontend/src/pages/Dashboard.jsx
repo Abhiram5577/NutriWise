@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import HealthStatus from '../components/HealthStatus';
+import MealPlanner from '../components/MealPlanner';
+import LongitudinalTracker from '../components/LongitudinalTracker';
 import './Dashboard.css';
 
 /**
@@ -172,24 +174,28 @@ export default function Dashboard() {
           </p>
           <div className="stats-editorial-grid">
             <div className="stat-editorial-box">
-              <div className="stat-num">5</div>
-              <div className="stat-lbl">API Endpoints</div>
+              <div className="stat-num">40+</div>
+              <div className="stat-lbl">API Routes</div>
             </div>
             <div className="stat-editorial-box">
-              <div className="stat-num">5</div>
+              <div className="stat-num">7</div>
               <div className="stat-lbl">DB Tables</div>
             </div>
             <div className="stat-editorial-box">
-              <div className="stat-num">v0.1</div>
-              <div className="stat-lbl">Version</div>
+              <div className="stat-num">5</div>
+              <div className="stat-lbl">ML Targets</div>
             </div>
             <div className="stat-editorial-box">
-              <div className="stat-num">W1</div>
-              <div className="stat-lbl">Milestone</div>
+              <div className="stat-num">P2</div>
+              <div className="stat-lbl">Phase</div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* ── Section 2.5: 7-Day Meal Planner & Longitudinal Tracker (Phase 2 Additions) ── */}
+      <MealPlanner />
+      <LongitudinalTracker />
 
       {/* ── Section 3: Feature Editorial Suite ── */}
       <div className="features-section-header fade-in fade-in-delay-3">
