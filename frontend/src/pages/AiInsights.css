@@ -294,6 +294,11 @@
   border-color: #C8E6C9;
 }
 
+.deficiency-card.insufficient {
+  border-color: var(--border-light);
+  background: var(--bg-surface);
+}
+
 .card-top {
   display: flex;
   justify-content: space-between;
@@ -350,6 +355,12 @@
   background: #FFEBEE;
   color: #C62828;
   border: 1px solid #FFCDD2;
+}
+
+.badge-insufficient {
+  background: #ECEFF1;
+  color: #455A64;
+  border: 1px solid #CFD8DC;
 }
 
 /* ── Meter ── */
@@ -520,4 +531,200 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+/* ── Mode Banners (Explicit Demo vs Live) ── */
+.mode-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0.85rem 1.2rem;
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-md);
+  font-size: 0.86rem;
+  line-height: 1.4;
+  box-shadow: var(--shadow-sm);
+}
+
+.mode-banner.demo {
+  background: #FFFDF5;
+  border: 1px solid #FFE082;
+  color: #5D4037;
+}
+
+.mode-banner.live {
+  background: #F4F9F5;
+  border: 1px solid #A5D6A7;
+  color: #1B5E20;
+}
+
+.mode-pill {
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.mode-pill.demo {
+  background: #FFB300;
+  color: #212121;
+}
+
+.mode-pill.live {
+  background: #2E7D32;
+  color: #FFFFFF;
+}
+
+.mode-banner-text strong {
+  color: var(--text-primary);
+}
+
+/* ── Card Mode Pill ── */
+.badge-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.card-mode-pill {
+  font-size: 0.65rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.card-mode-pill.demo {
+  background: #FFF8E1;
+  color: #B78103;
+  border: 1px solid #FFE082;
+}
+
+.card-mode-pill.live {
+  background: #E8F5E9;
+  color: #2E7D32;
+  border: 1px solid #C8E6C9;
+}
+
+/* ── Contributor Enhancements ── */
+.contrib-left {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1;
+}
+
+.contrib-cat-pill {
+  font-size: 0.62rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-xs);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.contrib-cat-pill.cat-dietary {
+  background: #E8F5E9;
+  color: #2E7D32;
+}
+
+.contrib-cat-pill.cat-symptom {
+  background: #FFF3E0;
+  color: #E65100;
+}
+
+.contrib-cat-pill.cat-demographic {
+  background: #ECEFF1;
+  color: #455A64;
+}
+
+.contrib-cat-pill.cat-factor {
+  background: #F5F5F5;
+  color: #616161;
+}
+
+/* ── Insufficient Data Card ── */
+.insufficient-data-card {
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-medium);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl) var(--space-lg);
+  text-align: center;
+  max-width: 680px;
+  margin: var(--space-lg) auto var(--space-2xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.notice-icon {
+  font-size: 2.5rem;
+  margin-bottom: var(--space-sm);
+}
+
+.notice-title {
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  color: var(--text-primary);
+  margin-bottom: var(--space-xs);
+}
+
+.notice-description {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  max-width: 540px;
+  margin: 0 auto var(--space-md);
+}
+
+.guidance-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  justify-content: center;
+  margin-bottom: var(--space-md);
+}
+
+.btn-guidance {
+  display: inline-block;
+  padding: 0.55rem 1.1rem;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-full);
+  color: var(--accent-botanical);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.btn-guidance:hover {
+  background: var(--accent-botanical);
+  color: white;
+  transform: translateY(-1px);
+}
+
+.fallback-action {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-sm);
+}
+
+.btn-link-action {
+  background: none;
+  border: none;
+  color: var(--accent-gold-dark);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+  margin-left: 0.3rem;
+  font-size: 0.78rem;
+}
+
+.btn-link-action:hover {
+  color: var(--accent-botanical);
 }

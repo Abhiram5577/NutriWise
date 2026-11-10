@@ -20,10 +20,15 @@ class FoodDiaryEntry(Base):
     meal_type = Column(String(50), nullable=False)  # breakfast, lunch, dinner, snack
     notes = Column(Text, nullable=True)
 
+    # Source tracking (for deduplication and data quality)
+    food_source = Column(String(50), nullable=True)    # e.g. "openfoodfacts", "USDA", "manual"
+    food_source_id = Column(String(100), nullable=True)  # e.g. OFF barcode or USDA FDC ID
+    serving_unit = Column(String(50), nullable=True)    # e.g. "g", "cup", "medium apple"
+
     # Date for grouping / date-based queries
     entry_date = Column(Date, default=date.today, nullable=False, index=True)
 
-    # Macronutrients
+    # Macronutrients (stored as consumed quantity, not per-100g)
     calories = Column(Float, nullable=True)
     protein_g = Column(Float, nullable=True)
     carbs_g = Column(Float, nullable=True)
@@ -33,6 +38,9 @@ class FoodDiaryEntry(Base):
     # Micronutrients
     vitamin_a_mcg = Column(Float, nullable=True)
     vitamin_c_mg = Column(Float, nullable=True)
+    vitamin_d_mcg = Column(Float, nullable=True)   # NEW
+    vitamin_b12_mcg = Column(Float, nullable=True)  # NEW
+    folate_mcg = Column(Float, nullable=True)       # NEW
     calcium_mg = Column(Float, nullable=True)
     iron_mg = Column(Float, nullable=True)
 

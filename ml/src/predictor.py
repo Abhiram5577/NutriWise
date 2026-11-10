@@ -28,6 +28,14 @@ NUMERIC_SCALE_COLS = [
     "dietary_protein_g", "dietary_calories_kcal", "dietary_fiber_g",
 ]
 
+TARGET_PRIMARY_NUTRIENT = {
+    "iron": "dietary_iron_mg",
+    "calcium": "dietary_calcium_mg",
+    "vitamin_d": "dietary_vitamin_d_mcg",
+    "vitamin_b12": "dietary_vitamin_b12_mcg",
+    "folate": "dietary_folate_mcg",
+}
+
 class NutritionalRiskPredictor:
     def __init__(self):
         self.models = {}
@@ -53,29 +61,42 @@ class NutritionalRiskPredictor:
                 self.scalers[def_name] = joblib.load(scaler_path)
 
     def _preprocess_input(self, input_data: Dict[str, Any], def_name: str) -> pd.DataFrame:
-        """Apply the identical preprocessing used during training."""
+        """Apply the identical preprocessing used during training without injecting arbitrary dummy values."""
         
         # 1. Base values mapping
         # Convert dictionary to DataFrame for easier manipulation
         df = pd.DataFrame([input_data])
         
         # Ensure categorical variables have fallback
-        df["activity_level"] = df.get("activity_level", 0).fillna(0).astype(int)
-        df["dietary_preference"] = df.get("dietary_preference", 0).fillna(0).astype(int)
+        if "activity_level" not in df.columns:
+            df["activity_level"] = 0
+        else:
+            df["activity_level"] = df["activity_level"].fillna(0).astype(int)
+
+        if "dietary_preference" not in df.columns:
+            df["dietary_preference"] = 0
+        else:
+            df["dietary_preference"] = df["dietary_preference"].fillna(0).astype(int)
         
         # Calculate symptom count if not provided directly
         symptom_cols = [c for c in df.columns if c.startswith("symptom_") and c != "symptom_count"]
         if "symptom_count" not in df.columns and symptom_cols:
             df["symptom_count"] = df[symptom_cols].sum(axis=1)
             
-        # 2. Scale continuous features (using dummy cols for lab data to satisfy the scaler)
+        # 2. Scale continuous features
         # Create a df with the 20 columns expected by the scaler
         scale_df = pd.DataFrame(0.0, index=df.index, columns=NUMERIC_SCALE_COLS)
-        for col in NUMERIC_SCALE_COLS:
-            if col in df.columns:
-                scale_df[col] = df[col].astype(float)
-        
         scaler = self.scalers[def_name]
+        mean_series = pd.Series(scaler.mean_, index=scaler.feature_names_in_)
+        
+        for col in NUMERIC_SCALE_COLS:
+            if col in df.columns and pd.notnull(df[col].iloc[0]):
+                scale_df[col] = df[col].astype(float)
+            else:
+                # Use population reference mean so unobserved continuous features
+                # have a neutral 0.0 Z-score without injecting arbitrary extreme dummy values
+                scale_df[col] = mean_series.get(col, 0.0)
+        
         scaled_values = scaler.transform(scale_df)
         
         # Put scaled values back into our main df
@@ -129,32 +150,39 @@ class NutritionalRiskPredictor:
             if impact <= 0:
                 continue # We only want positive contributors to the risk
                 
+            cat_name = "demographic"
+            if feat.startswith("dietary_") or feat.startswith("activity_level_"):
+                cat_name = "dietary"
+            elif feat.startswith("symptom_"):
+                cat_name = "symptom"
+
+            disp_name = display_map.get(feat, feat.replace("_", " ").title())
             item = {
                 "feature": feat,
-                "display_name": display_map.get(feat, feat.replace("_", " ").title()),
+                "display_name": disp_name,
+                "description": disp_name,
                 "impact_score": round(impact, 4),
+                "shap_value": round(impact, 4),
+                "category": cat_name,
                 "direction": "increases_risk"
             }
-            
-            if feat.startswith("dietary_") or feat.startswith("activity_level_"):
-                contributors["dietary"].append(item)
-            elif feat.startswith("symptom_"):
-                contributors["symptom"].append(item)
-            else:
-                contributors["demographic"].append(item)
+            contributors[cat_name].append(item)
                 
-        # Sort and take top N
+        # Sort and take top N per category
         for category in contributors:
             contributors[category] = sorted(contributors[category], key=lambda x: x["impact_score"], reverse=True)[:top_n]
             
         return contributors
 
     def predict(self, user_data: Dict[str, Any], requested_targets: List[str] = None) -> Dict[str, Any]:
-        """Predict multi-label deficiency risks."""
+        """Predict multi-label deficiency risks, returning insufficient_data where required inputs are missing."""
         if requested_targets is None:
             requested_targets = SUPPORTED_DEFICIENCIES + UNSUPPORTED_DEFICIENCIES
             
         results = {}
+        has_food_entries = user_data.get("_has_food_entries")
+        unknown_nutrients = set(user_data.get("_unknown_nutrients", []))
+        allow_zero_baseline = user_data.get("_allow_zero_baseline", False)
         
         for target in requested_targets:
             target_key = target.lower().replace(" ", "_")
@@ -184,6 +212,29 @@ class NutritionalRiskPredictor:
             if not model:
                 results[target_key] = {"status": "error", "message": "Model artifact missing"}
                 continue
+
+            # Check for insufficient data
+            if has_food_entries is False and not allow_zero_baseline:
+                results[target_key] = {
+                    "status": "insufficient_data",
+                    "message": f"No food diary entries logged for the evaluated date. At least one meal must be logged to assess {target_key.replace('_', ' ').title()} deficiency risk.",
+                    "risk_probability": None,
+                    "risk_level": None,
+                    "missing_inputs": ["food_diary_entries"],
+                }
+                continue
+
+            primary_nutrient = TARGET_PRIMARY_NUTRIENT.get(target_key)
+            if primary_nutrient and (primary_nutrient in unknown_nutrients) and not allow_zero_baseline:
+                nutrient_display = primary_nutrient.replace("dietary_", "").replace("_", " ").title()
+                results[target_key] = {
+                    "status": "insufficient_data",
+                    "message": f"Dietary intake for {nutrient_display} was not recorded in food diary records. Dietary intake data is required for risk assessment.",
+                    "risk_probability": None,
+                    "risk_level": None,
+                    "missing_inputs": [primary_nutrient],
+                }
+                continue
                 
             # 1. Preprocess
             X_df = self._preprocess_input(user_data, target_key)
@@ -196,11 +247,19 @@ class NutritionalRiskPredictor:
             shap_values = explainer.shap_values(X_df)[0]
             contributors = self._get_top_contributors(shap_values, self.final_feature_names)
             
+            # Flatten top contributors sorted by impact score
+            flat_top = []
+            for cat, items in contributors.items():
+                for it in items:
+                    flat_top.append(it)
+            flat_top = sorted(flat_top, key=lambda x: x["impact_score"], reverse=True)
+            
             results[target_key] = {
                 "status": "success",
                 "risk_probability": round(proba, 4),
                 "risk_level": risk_level,
                 "contributors": contributors,
+                "top_contributors": flat_top,
                 "disclaimer": "This is a statistical risk estimate and NOT a medical diagnosis."
             }
             

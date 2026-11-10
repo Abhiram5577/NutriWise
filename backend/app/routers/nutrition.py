@@ -1,7 +1,7 @@
 """Nutrition integration router."""
 
 from fastapi import APIRouter, Depends, Query, HTTPException
-from typing import List
+from typing import List, Optional
 from pydantic import BaseModel
 
 from app.services.nutrition_service import NutritionService
@@ -18,7 +18,16 @@ class NutritionSearchResult(BaseModel):
     carbs_100g: float
     fat_100g: float
     fiber_100g: float
+    iron_100g: Optional[float] = 0.0
+    calcium_100g: Optional[float] = 0.0
+    vitamin_c_100g: Optional[float] = 0.0
+    vitamin_d_100g: Optional[float] = 0.0
+    vitamin_b12_100g: Optional[float] = 0.0
+    folate_100g: Optional[float] = 0.0
     default_serving_g: float
+    serving_unit: Optional[str] = "g"
+    source: Optional[str] = None
+    source_id: Optional[str] = None
     image_url: str
 
 

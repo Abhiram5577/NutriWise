@@ -15,13 +15,25 @@ class FoodDiaryCreate(BaseModel):
     meal_type: str = Field(..., max_length=50, description="Meal type")
     notes: Optional[str] = Field(None, max_length=500, description="Optional notes")
     entry_date: Optional[date] = Field(None, description="Date of the entry. Defaults to today.")
+
+    # Source provenance
+    food_source: Optional[str] = Field(None, max_length=50, description="Data source, e.g. openfoodfacts, USDA, manual")
+    food_source_id: Optional[str] = Field(None, max_length=100, description="Source-specific food ID")
+    serving_unit: Optional[str] = Field(None, max_length=50, description="Serving unit label")
+
+    # Macronutrients (already scaled to quantity_g, not per 100g)
     calories: Optional[float] = Field(None, ge=0)
     protein_g: Optional[float] = Field(None, ge=0)
     carbs_g: Optional[float] = Field(None, ge=0)
     fat_g: Optional[float] = Field(None, ge=0)
     fiber_g: Optional[float] = Field(None, ge=0)
+
+    # Micronutrients
     vitamin_a_mcg: Optional[float] = Field(None, ge=0)
     vitamin_c_mg: Optional[float] = Field(None, ge=0)
+    vitamin_d_mcg: Optional[float] = Field(None, ge=0)
+    vitamin_b12_mcg: Optional[float] = Field(None, ge=0)
+    folate_mcg: Optional[float] = Field(None, ge=0)
     calcium_mg: Optional[float] = Field(None, ge=0)
     iron_mg: Optional[float] = Field(None, ge=0)
 
@@ -44,13 +56,25 @@ class FoodDiaryUpdate(BaseModel):
     quantity_g: Optional[float] = Field(None, gt=0, le=10000)
     meal_type: Optional[str] = Field(None, max_length=50)
     notes: Optional[str] = Field(None, max_length=500)
+
+    # Source provenance
+    food_source: Optional[str] = Field(None, max_length=50)
+    food_source_id: Optional[str] = Field(None, max_length=100)
+    serving_unit: Optional[str] = Field(None, max_length=50)
+
+    # Macronutrients
     calories: Optional[float] = Field(None, ge=0)
     protein_g: Optional[float] = Field(None, ge=0)
     carbs_g: Optional[float] = Field(None, ge=0)
     fat_g: Optional[float] = Field(None, ge=0)
     fiber_g: Optional[float] = Field(None, ge=0)
+
+    # Micronutrients
     vitamin_a_mcg: Optional[float] = Field(None, ge=0)
     vitamin_c_mg: Optional[float] = Field(None, ge=0)
+    vitamin_d_mcg: Optional[float] = Field(None, ge=0)
+    vitamin_b12_mcg: Optional[float] = Field(None, ge=0)
+    folate_mcg: Optional[float] = Field(None, ge=0)
     calcium_mg: Optional[float] = Field(None, ge=0)
     iron_mg: Optional[float] = Field(None, ge=0)
 
@@ -79,15 +103,28 @@ class FoodDiaryResponse(BaseModel):
     meal_type: str
     notes: Optional[str] = None
     entry_date: Optional[date] = None
+
+    # Source provenance
+    food_source: Optional[str] = None
+    food_source_id: Optional[str] = None
+    serving_unit: Optional[str] = None
+
+    # Macronutrients
     calories: Optional[float] = None
     protein_g: Optional[float] = None
     carbs_g: Optional[float] = None
     fat_g: Optional[float] = None
     fiber_g: Optional[float] = None
+
+    # Micronutrients
     vitamin_a_mcg: Optional[float] = None
     vitamin_c_mg: Optional[float] = None
+    vitamin_d_mcg: Optional[float] = None
+    vitamin_b12_mcg: Optional[float] = None
+    folate_mcg: Optional[float] = None
     calcium_mg: Optional[float] = None
     iron_mg: Optional[float] = None
+
     logged_at: Optional[datetime] = None
 
     class Config:
@@ -102,4 +139,10 @@ class DailyNutritionSummary(BaseModel):
     total_carbs_g: float
     total_fat_g: float
     total_fiber_g: float
+    total_iron_mg: float
+    total_calcium_mg: float
+    total_vitamin_c_mg: float
+    total_vitamin_d_mcg: float
+    total_vitamin_b12_mcg: float
+    total_folate_mcg: float
     entry_count: int

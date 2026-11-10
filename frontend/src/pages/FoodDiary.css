@@ -737,3 +737,26 @@
 .fd-delete-confirm:hover {
   background: #832C37 !important;
 }
+
+/* ── Optional label next to section headings ─────────────────── */
+.fd-optional-label {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-left: 0.35rem;
+}
+
+/* ── Serving unit badge in selected food row ─────────────────── */
+.fd-serving-badge {
+  display: inline-block;
+  background: var(--accent-gold-subtle);
+  color: var(--accent-gold-dark);
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.65rem;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}

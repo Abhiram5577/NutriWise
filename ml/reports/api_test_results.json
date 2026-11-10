@@ -1,0 +1,50 @@
+[
+  {
+    "test": "OpenAPI docs accessible",
+    "status": "FAIL",
+    "http_status": null,
+    "detail": "Connection refused"
+  },
+  {
+    "test": "Full prediction (5 deficiencies)",
+    "status": "FAIL",
+    "http_status": null,
+    "detail": "Connection refused"
+  },
+  {
+    "test": "Selective targets (iron, B12)",
+    "status": "FAIL",
+    "http_status": null,
+    "detail": "Connection refused"
+  },
+  {
+    "test": "Unsupported target (zinc)",
+    "status": "FAIL",
+    "http_status": null,
+    "detail": "Connection refused"
+  },
+  {
+    "test": "Age below 18",
+    "status": "FAIL",
+    "http_status": null,
+    "detail": "Connection refused"
+  },
+  {
+    "test": "Negative BMI",
+    "status": "FAIL",
+    "http_status": null,
+    "detail": "Connection refused"
+  },
+  {
+    "test": "Integration endpoint",
+    "status": "FAIL",
+    "http_status": null,
+    "detail": "Connection refused"
+  },
+  {
+    "test": "Empty diary + no symptoms",
+    "status": "FAIL",
+    "http_status": null,
+    "detail": "Connection refused"
+  }
+]

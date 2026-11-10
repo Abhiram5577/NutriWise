@@ -8,13 +8,19 @@ from app.config import settings
 
 # Convert postgresql:// to postgresql+psycopg:// for psycopg v3 driver
 _db_url = settings.DATABASE_URL
+_connect_args = {}
 if _db_url.startswith("postgresql://"):
     _db_url = _db_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    _connect_args["connect_timeout"] = 5
+elif _db_url.startswith("sqlite"):
+    _connect_args["check_same_thread"] = False
+else:
+    _connect_args["connect_timeout"] = 5
 
 engine = create_engine(
     _db_url,
     pool_pre_ping=True,
-    connect_args={"connect_timeout": 5},
+    connect_args=_connect_args,
 )
 
 

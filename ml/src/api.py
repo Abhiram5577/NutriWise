@@ -100,15 +100,19 @@ async def predict_deficiencies(request: PredictionRequest):
 
 class FoodDiaryItem(BaseModel):
     food_name: Optional[str] = None
-    calories: Optional[float] = 0.0
-    protein_g: Optional[float] = 0.0
-    carbs_g: Optional[float] = 0.0
-    fat_g: Optional[float] = 0.0
-    fiber_g: Optional[float] = 0.0
-    vitamin_a_mcg: Optional[float] = 0.0
-    vitamin_c_mg: Optional[float] = 0.0
-    calcium_mg: Optional[float] = 0.0
-    iron_mg: Optional[float] = 0.0
+    entry_date: Optional[str] = None
+    calories: Optional[float] = None
+    protein_g: Optional[float] = None
+    carbs_g: Optional[float] = None
+    fat_g: Optional[float] = None
+    fiber_g: Optional[float] = None
+    vitamin_a_mcg: Optional[float] = None
+    vitamin_c_mg: Optional[float] = None
+    calcium_mg: Optional[float] = None
+    iron_mg: Optional[float] = None
+    vitamin_d_mcg: Optional[float] = None
+    vitamin_b12_mcg: Optional[float] = None
+    folate_mcg: Optional[float] = None
 
 class SymptomItem(BaseModel):
     symptom_name: str
@@ -127,6 +131,8 @@ class IntegrationRequest(BaseModel):
     food_diary_entries: List[FoodDiaryItem] = []
     symptoms: List[SymptomItem] = []
     requested_targets: Optional[List[str]] = None
+    target_date: Optional[str] = None
+    allow_zero_baseline: Optional[bool] = False
 
 @app.post("/predict/from-app")
 @app.post("/api/predict/from-app")
@@ -146,6 +152,8 @@ async def predict_from_app(request: IntegrationRequest):
             food_diary_entries=[e.model_dump() for e in request.food_diary_entries],
             symptoms=[s.model_dump() for s in request.symptoms],
             requested_targets=request.requested_targets,
+            target_date=request.target_date,
+            allow_zero_baseline=bool(request.allow_zero_baseline),
         )
         
         # Remove requested_targets from payload for predictor.predict

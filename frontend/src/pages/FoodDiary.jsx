@@ -21,15 +21,28 @@ const EMPTY_FORM = {
   quantity_g: '',
   meal_type: 'breakfast',
   notes: '',
+  // Macros
   calories: '',
   protein_g: '',
   carbs_g: '',
   fat_g: '',
   fiber_g: '',
+  // Micros
+  iron_mg: '',
+  calcium_mg: '',
+  vitamin_c_mg: '',
+  vitamin_d_mcg: '',
+  vitamin_b12_mcg: '',
+  folate_mcg: '',
+  // Provenance
+  food_source: '',
+  food_source_id: '',
+  serving_unit: 'g',
 };
 
 function todayStr() {
-  return new Date().toISOString().split('T')[0];
+  const d = new Date();
+  return d.toLocaleDateString('en-CA'); // Local YYYY-MM-DD
 }
 
 export default function FoodDiary() {
@@ -120,6 +133,15 @@ export default function FoodDiary() {
       carbs_g: entry.carbs_g?.toString() ?? '',
       fat_g: entry.fat_g?.toString() ?? '',
       fiber_g: entry.fiber_g?.toString() ?? '',
+      iron_mg: entry.iron_mg?.toString() ?? '',
+      calcium_mg: entry.calcium_mg?.toString() ?? '',
+      vitamin_c_mg: entry.vitamin_c_mg?.toString() ?? '',
+      vitamin_d_mcg: entry.vitamin_d_mcg?.toString() ?? '',
+      vitamin_b12_mcg: entry.vitamin_b12_mcg?.toString() ?? '',
+      folate_mcg: entry.folate_mcg?.toString() ?? '',
+      food_source: entry.food_source ?? '',
+      food_source_id: entry.food_source_id ?? '',
+      serving_unit: entry.serving_unit ?? 'g',
     });
     setFormError('');
     setSearchQuery('');
@@ -162,18 +184,28 @@ export default function FoodDiary() {
   function selectSearchResult(food) {
     setSelectedNutrition(food);
     
-    // Auto-calculate for a default 100g serving initially
-    const qty = 100;
+    // Use the food's default serving size
+    const qty = food.default_serving_g || 100;
+    const ratio = qty / 100;
     
     setForm(prev => ({
       ...prev,
       food_name: food.food_name,
       quantity_g: qty.toString(),
-      calories: food.calories_100g.toFixed(1),
-      protein_g: food.protein_100g.toFixed(1),
-      carbs_g: food.carbs_100g.toFixed(1),
-      fat_g: food.fat_100g.toFixed(1),
-      fiber_g: food.fiber_100g.toFixed(1),
+      serving_unit: food.serving_unit || 'g',
+      food_source: food.source || '',
+      food_source_id: food.source_id || '',
+      calories: (food.calories_100g * ratio).toFixed(1),
+      protein_g: (food.protein_100g * ratio).toFixed(1),
+      carbs_g: (food.carbs_100g * ratio).toFixed(1),
+      fat_g: (food.fat_100g * ratio).toFixed(1),
+      fiber_g: (food.fiber_100g * ratio).toFixed(1),
+      iron_mg: food.iron_100g != null ? (food.iron_100g * ratio).toFixed(2) : '',
+      calcium_mg: food.calcium_100g != null ? (food.calcium_100g * ratio).toFixed(1) : '',
+      vitamin_c_mg: food.vitamin_c_100g != null ? (food.vitamin_c_100g * ratio).toFixed(1) : '',
+      vitamin_d_mcg: food.vitamin_d_100g != null ? (food.vitamin_d_100g * ratio).toFixed(2) : '',
+      vitamin_b12_mcg: food.vitamin_b12_100g != null ? (food.vitamin_b12_100g * ratio).toFixed(2) : '',
+      folate_mcg: food.folate_100g != null ? (food.folate_100g * ratio).toFixed(1) : '',
     }));
     
     setSearchResults([]);
@@ -198,6 +230,12 @@ export default function FoodDiary() {
           updated.carbs_g = (selectedNutrition.carbs_100g * ratio).toFixed(1);
           updated.fat_g = (selectedNutrition.fat_100g * ratio).toFixed(1);
           updated.fiber_g = (selectedNutrition.fiber_100g * ratio).toFixed(1);
+          if (selectedNutrition.iron_100g != null) updated.iron_mg = (selectedNutrition.iron_100g * ratio).toFixed(2);
+          if (selectedNutrition.calcium_100g != null) updated.calcium_mg = (selectedNutrition.calcium_100g * ratio).toFixed(1);
+          if (selectedNutrition.vitamin_c_100g != null) updated.vitamin_c_mg = (selectedNutrition.vitamin_c_100g * ratio).toFixed(1);
+          if (selectedNutrition.vitamin_d_100g != null) updated.vitamin_d_mcg = (selectedNutrition.vitamin_d_100g * ratio).toFixed(2);
+          if (selectedNutrition.vitamin_b12_100g != null) updated.vitamin_b12_mcg = (selectedNutrition.vitamin_b12_100g * ratio).toFixed(2);
+          if (selectedNutrition.folate_100g != null) updated.folate_mcg = (selectedNutrition.folate_100g * ratio).toFixed(1);
         }
       }
       
@@ -227,11 +265,20 @@ export default function FoodDiary() {
     };
 
     if (form.notes.trim()) payload.notes = form.notes.trim();
-    if (form.calories) payload.calories = parseFloat(form.calories);
-    if (form.protein_g) payload.protein_g = parseFloat(form.protein_g);
-    if (form.carbs_g) payload.carbs_g = parseFloat(form.carbs_g);
-    if (form.fat_g) payload.fat_g = parseFloat(form.fat_g);
-    if (form.fiber_g) payload.fiber_g = parseFloat(form.fiber_g);
+    if (form.food_source) payload.food_source = form.food_source;
+    if (form.food_source_id) payload.food_source_id = form.food_source_id;
+    if (form.serving_unit) payload.serving_unit = form.serving_unit;
+    if (form.calories !== '') payload.calories = parseFloat(form.calories);
+    if (form.protein_g !== '') payload.protein_g = parseFloat(form.protein_g);
+    if (form.carbs_g !== '') payload.carbs_g = parseFloat(form.carbs_g);
+    if (form.fat_g !== '') payload.fat_g = parseFloat(form.fat_g);
+    if (form.fiber_g !== '') payload.fiber_g = parseFloat(form.fiber_g);
+    if (form.iron_mg !== '') payload.iron_mg = parseFloat(form.iron_mg);
+    if (form.calcium_mg !== '') payload.calcium_mg = parseFloat(form.calcium_mg);
+    if (form.vitamin_c_mg !== '') payload.vitamin_c_mg = parseFloat(form.vitamin_c_mg);
+    if (form.vitamin_d_mcg !== '') payload.vitamin_d_mcg = parseFloat(form.vitamin_d_mcg);
+    if (form.vitamin_b12_mcg !== '') payload.vitamin_b12_mcg = parseFloat(form.vitamin_b12_mcg);
+    if (form.folate_mcg !== '') payload.folate_mcg = parseFloat(form.folate_mcg);
 
     setSaving(true);
     try {
@@ -510,7 +557,7 @@ export default function FoodDiary() {
 
               {/* Nutrition fields */}
               <div className="fd-form-section">
-                <h3 className="fd-form-section-title">Nutrition (optional)</h3>
+                <h3 className="fd-form-section-title">Macronutrients {selectedNutrition && <span className="fd-auto-calc-hint">(Auto-calculated)</span>}</h3>
                 <div className="fd-form-grid">
                   <div className="fd-form-field">
                     <label htmlFor="fd-calories">Calories</label>
@@ -531,6 +578,36 @@ export default function FoodDiary() {
                   <div className="fd-form-field">
                     <label htmlFor="fd-fiber">Fiber (g)</label>
                     <input type="number" id="fd-fiber" name="fiber_g" min="0" step="0.1" placeholder="g" value={form.fiber_g} onChange={handleFormChange} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="fd-form-section">
+                <h3 className="fd-form-section-title">Micronutrients <span className="fd-optional-label">(optional)</span></h3>
+                <div className="fd-form-grid">
+                  <div className="fd-form-field">
+                    <label htmlFor="fd-iron">Iron (mg)</label>
+                    <input type="number" id="fd-iron" name="iron_mg" min="0" step="0.01" placeholder="mg" value={form.iron_mg} onChange={handleFormChange} />
+                  </div>
+                  <div className="fd-form-field">
+                    <label htmlFor="fd-calcium">Calcium (mg)</label>
+                    <input type="number" id="fd-calcium" name="calcium_mg" min="0" step="0.1" placeholder="mg" value={form.calcium_mg} onChange={handleFormChange} />
+                  </div>
+                  <div className="fd-form-field">
+                    <label htmlFor="fd-vit-c">Vitamin C (mg)</label>
+                    <input type="number" id="fd-vit-c" name="vitamin_c_mg" min="0" step="0.1" placeholder="mg" value={form.vitamin_c_mg} onChange={handleFormChange} />
+                  </div>
+                  <div className="fd-form-field">
+                    <label htmlFor="fd-vit-d">Vitamin D (mcg)</label>
+                    <input type="number" id="fd-vit-d" name="vitamin_d_mcg" min="0" step="0.01" placeholder="mcg" value={form.vitamin_d_mcg} onChange={handleFormChange} />
+                  </div>
+                  <div className="fd-form-field">
+                    <label htmlFor="fd-vit-b12">Vitamin B12 (mcg)</label>
+                    <input type="number" id="fd-vit-b12" name="vitamin_b12_mcg" min="0" step="0.01" placeholder="mcg" value={form.vitamin_b12_mcg} onChange={handleFormChange} />
+                  </div>
+                  <div className="fd-form-field">
+                    <label htmlFor="fd-folate">Folate (mcg)</label>
+                    <input type="number" id="fd-folate" name="folate_mcg" min="0" step="0.1" placeholder="mcg" value={form.folate_mcg} onChange={handleFormChange} />
                   </div>
                 </div>
               </div>

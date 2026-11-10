@@ -1,15 +1,18 @@
 import { useState, useEffect } from 'react';
-import { getPrediction, getPredictionFromApp } from '../api/prediction';
+import { Link } from 'react-router-dom';
+import { getPredictionDemo, getPredictionForMe } from '../api/prediction';
+import { getMyRecommendations, getDemoRecommendations } from '../api/recommendations';
 import { getHealthProfile } from '../api/healthProfile';
 import { getFoodEntries } from '../api/foodDiary';
 import { getSymptoms } from '../api/symptoms';
 import { getLabResults } from '../api/labResults';
+import RecommendationsSection from '../components/RecommendationsSection';
 import './AiInsights.css';
 
 const PRESET_SCENARIOS = {
   vegan_fatigue: {
     name: 'Vegan with Chronic Fatigue & Tingling',
-    desc: 'Plant-based diet with low iron/B12 intake and neurological/energy symptoms',
+    desc: 'Simulated plant-based diet with low iron/B12 intake and neurological/energy symptoms',
     payload: {
       health_profile: { age: 29, gender: 'female', height_cm: 165, weight_kg: 56, activity_level: 'light', dietary_preference: 'vegan' },
       food_diary_entries: [
@@ -27,7 +30,7 @@ const PRESET_SCENARIOS = {
   },
   indoor_worker: {
     name: 'Office Professional (Low Sun Exposure)',
-    desc: 'Sedentary indoor lifestyle with joint pain, low mood, and minimal fortified dairy',
+    desc: 'Simulated sedentary indoor lifestyle with joint pain, low mood, and fast-food dietary pattern',
     payload: {
       health_profile: { age: 42, gender: 'male', height_cm: 178, weight_kg: 84, activity_level: 'sedentary', dietary_preference: 'omnivore' },
       food_diary_entries: [
@@ -45,7 +48,7 @@ const PRESET_SCENARIOS = {
   },
   balanced_athlete: {
     name: 'Active Mediterranean Athlete',
-    desc: 'High nutrient density, whole foods, fortified dairy, and high physical vitality',
+    desc: 'Simulated high nutrient density, whole foods, fortified dairy, and high physical vitality',
     payload: {
       health_profile: { age: 31, gender: 'male', height_cm: 182, weight_kg: 76, activity_level: 'very_active', dietary_preference: 'omnivore' },
       food_diary_entries: [
@@ -67,6 +70,38 @@ const DEFICIENCY_TITLES = {
   folate: { title: 'Folate Deficiency Risk', subtitle: 'Serum Folate & One-Carbon Metabolism', icon: '🍃' },
 };
 
+/**
+ * Normalizes contributors whether returned as:
+ * 1. Flat top_contributors array [{ feature, display_name, impact_score, category, direction }]
+ * 2. Categorized dictionary { dietary: [...], symptom: [...], demographic: [...] }
+ * 3. Legacy array
+ */
+function extractContributors(result) {
+  if (!result) return [];
+  
+  if (Array.isArray(result.top_contributors) && result.top_contributors.length > 0) {
+    return result.top_contributors;
+  }
+  
+  if (Array.isArray(result.contributors) && result.contributors.length > 0) {
+    return result.contributors;
+  }
+  
+  if (result.contributors && typeof result.contributors === 'object') {
+    const list = [];
+    ['dietary', 'symptom', 'demographic'].forEach((cat) => {
+      if (Array.isArray(result.contributors[cat])) {
+        result.contributors[cat].forEach((item) => {
+          list.push({ ...item, category: item.category || cat });
+        });
+      }
+    });
+    return list.sort((a, b) => (b.impact_score ?? b.shap_value ?? 0) - (a.impact_score ?? a.shap_value ?? 0));
+  }
+  
+  return [];
+}
+
 export default function AiInsights() {
   const [loading, setLoading] = useState(false);
   const [predictionData, setPredictionData] = useState(null);
@@ -74,7 +109,14 @@ export default function AiInsights() {
   const [activeScenario, setActiveScenario] = useState('vegan_fatigue');
   const [mode, setMode] = useState('preset'); // 'preset' | 'my_data'
   const [error, setError] = useState(null);
-  const [myStats, setMyStats] = useState({ profile: null, entries: 0, symptoms: 0, labs: 0 });
+  const [forceEvaluateZero, setForceEvaluateZero] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toLocaleDateString('en-CA'));
+  const [myStats, setMyStats] = useState({ profile: null, entries: 0, symptoms: 0, labs: 0, checked: false });
+
+  // Phase 02 Recommendations State
+  const [recommendationsData, setRecommendationsData] = useState(null);
+  const [recLoading, setRecLoading] = useState(false);
+  const [recError, setRecError] = useState(null);
 
   // On mount, check what user data is available in Milestone 1 tables
   useEffect(() => {
@@ -92,85 +134,116 @@ export default function AiInsights() {
           entries: diaryRes.status === 'fulfilled' && Array.isArray(diaryRes.value) ? diaryRes.value.length : 0,
           symptoms: sympRes.status === 'fulfilled' && Array.isArray(sympRes.value) ? sympRes.value.length : 0,
           labs: labsRes.status === 'fulfilled' && Array.isArray(labsRes.value) ? labsRes.value.length : 0,
+          checked: true,
         });
       } catch (err) {
         console.warn('Could not inspect logged user data:', err);
+        setMyStats((s) => ({ ...s, checked: true }));
       }
     }
     checkUserData();
   }, []);
 
-  // Run assessment with preset scenario
+  // Run assessment with preset scenario (Isolated Demo Mode)
   const handleRunPreset = async (scenarioKey) => {
     setLoading(true);
+    setRecLoading(true);
     setError(null);
+    setRecError(null);
     setActiveScenario(scenarioKey);
+    setMode('preset');
     try {
       const scenario = PRESET_SCENARIOS[scenarioKey];
-      const res = await getPredictionFromApp(scenario.payload);
+      const res = await getPredictionDemo(scenario.payload);
       setPredictionData(res.data);
       setDataGaps(res.data_gaps || []);
+
+      // Phase 02: Fetch matching demo recommendations
+      try {
+        const recs = await getDemoRecommendations({
+          dietary_preference: scenario.payload.health_profile.dietary_preference,
+          risk_results: res.data,
+          max_results: 8,
+        });
+        setRecommendationsData(recs);
+      } catch (rErr) {
+        setRecError(rErr?.response?.data?.detail || rErr.message || 'Failed to compute recommendations');
+      }
     } catch (err) {
       setError(err?.response?.data?.detail || err.message || 'Failed to fetch predictions');
     } finally {
       setLoading(false);
+      setRecLoading(false);
     }
   };
 
-  // Run assessment with logged in user data
-  const handleRunMyData = async () => {
+  // Run assessment with logged in user data (Derived from authenticated session & single-day isolation)
+  const handleRunMyData = async (allowZero = false) => {
+    if (myStats.entries === 0 && myStats.symptoms === 0 && !allowZero) {
+      setMode('my_data');
+      setPredictionData(null);
+      // Fetch baseline recommendations with fallback
+      setRecLoading(true);
+      try {
+        const recs = await getMyRecommendations({ target_date: selectedDate });
+        setRecommendationsData(recs);
+      } catch (rErr) {
+        setRecommendationsData(null);
+      } finally {
+        setRecLoading(false);
+      }
+      return;
+    }
+
     setLoading(true);
+    setRecLoading(true);
     setError(null);
+    setRecError(null);
     setMode('my_data');
     try {
-      const [profRes, diaryRes, sympRes] = await Promise.allSettled([
-        getHealthProfile(),
-        getFoodEntries(),
-        getSymptoms(),
-      ]);
-
-      const profile = profRes.status === 'fulfilled' ? profRes.value : { age: 30, gender: 'female' };
-      const foodEntries = diaryRes.status === 'fulfilled' && Array.isArray(diaryRes.value) ? diaryRes.value : [];
-      const symptoms = sympRes.status === 'fulfilled' && Array.isArray(sympRes.value) ? sympRes.value : [];
-
-      const payload = {
-        health_profile: {
-          age: profile?.age || 30,
-          gender: profile?.gender || 'female',
-          height_cm: profile?.height_cm || 168,
-          weight_kg: profile?.weight_kg || 64,
-          activity_level: profile?.activity_level || 'moderate',
-          dietary_preference: profile?.dietary_preference || 'omnivore',
-        },
-        food_diary_entries: foodEntries.map((e) => ({
-          food_name: e.food_name,
-          calories: e.calories || 0,
-          protein_g: e.protein_g || 0,
-          fiber_g: e.fiber_g || 0,
-          vitamin_c_mg: e.vitamin_c_mg || 0,
-          calcium_mg: e.calcium_mg || 0,
-          iron_mg: e.iron_mg || 0,
-        })),
-        symptoms: symptoms.map((s) => ({
-          symptom_name: s.symptom_name,
-          severity: s.severity || 'moderate',
-        })),
-      };
-
-      const res = await getPredictionFromApp(payload);
+      const res = await getPredictionForMe({
+        target_date: selectedDate,
+        allow_zero_baseline: allowZero,
+      });
       setPredictionData(res.data);
       setDataGaps(res.data_gaps || []);
+
+      // Phase 02: Fetch user personalized recommendations
+      try {
+        const recs = await getMyRecommendations({ target_date: selectedDate });
+        setRecommendationsData(recs);
+      } catch (rErr) {
+        setRecError(rErr?.response?.data?.detail || rErr.message || 'Failed to evaluate recommendations');
+      }
     } catch (err) {
       setError(err?.response?.data?.detail || err.message || 'Failed to evaluate user data');
+      // If ML is offline, still try recommendations with fallback
+      try {
+        const recs = await getMyRecommendations({ target_date: selectedDate });
+        setRecommendationsData(recs);
+      } catch (rErr) {
+        // ignore
+      }
     } finally {
       setLoading(false);
+      setRecLoading(false);
     }
   };
 
-  // Run default scenario on initial mount
+  const handleRefreshRecommendations = () => {
+    if (mode === 'preset') {
+      handleRunPreset(activeScenario);
+    } else {
+      handleRunMyData(forceEvaluateZero);
+    }
+  };
+
+  // Load initial demo scenario explicitly labelled
   useEffect(() => {
     handleRunPreset('vegan_fatigue');
   }, []);
+
+  const hasInsufficientData = myStats.checked && myStats.entries === 0 && myStats.symptoms === 0;
 
   return (
     <div className="page-container ai-insights-page" id="ai-insights-container">
@@ -182,23 +255,23 @@ export default function AiInsights() {
         </h1>
         <p className="insights-subtitle">
           Calibrated against NHANES epidemiological cohorts using Gradient Boosted Decision Trees (XGBoost)
-          and TreeSHAP feature attribution. Connects your dietary intake, biometrics, and physical symptoms.
+          and TreeSHAP feature attribution. Connects dietary intake, biometrics, and physical symptoms.
         </p>
 
-        {/* ── Telemetry Strip ── */}
+        {/* ── Telemetry Strip (Grounded in Day 16 & Day 20 Recorded Reports) ── */}
         <div className="telemetry-bar">
           <div className="telemetry-pill">
             <span className="dot active"></span>
-            <strong>Engine:</strong> XGBoost Multi-Label Calibrated
+            <strong>Engine:</strong> Local XGBoost &amp; TreeSHAP (Offline ML)
           </div>
           <div className="telemetry-pill">
-            <strong>Cohort Size:</strong> 4,983 NHANES Samples
+            <strong>Training Cohort:</strong> 4,983 Cleaned NHANES Records
           </div>
           <div className="telemetry-pill">
-            <strong>ROC-AUC:</strong> 0.94 Iron | 0.97 D3 | 0.99 B12
+            <strong>Recorded Non-Lab Benchmark:</strong> ROC-AUC: Iron 0.73 · B12 0.68 · D3 0.65
           </div>
           <div className="telemetry-pill">
-            <strong>Latency:</strong> &lt; 18ms inference
+            <strong>Execution:</strong> Local CPU Pipeline (No External AI APIs)
           </div>
         </div>
       </header>
@@ -208,7 +281,10 @@ export default function AiInsights() {
         <div className="console-tabs">
           <button
             className={`console-tab ${mode === 'preset' ? 'active' : ''}`}
-            onClick={() => setMode('preset')}
+            onClick={() => {
+              setMode('preset');
+              handleRunPreset(activeScenario);
+            }}
           >
             Clinical Scenarios &amp; Demonstration
           </button>
@@ -216,7 +292,11 @@ export default function AiInsights() {
             className={`console-tab ${mode === 'my_data' ? 'active' : ''}`}
             onClick={() => {
               setMode('my_data');
-              handleRunMyData();
+              if (!hasInsufficientData || forceEvaluateZero) {
+                handleRunMyData(forceEvaluateZero);
+              } else {
+                setPredictionData(null);
+              }
             }}
           >
             My Logged Milestone 1 Data ({myStats.entries} meals, {myStats.symptoms} symptoms)
@@ -234,7 +314,7 @@ export default function AiInsights() {
               >
                 <div className="scenario-btn-header">
                   <span className="scenario-title">{item.name}</span>
-                  {activeScenario === key && <span className="scenario-tag">Active</span>}
+                  {activeScenario === key && <span className="scenario-tag">Active Demo</span>}
                 </div>
                 <p className="scenario-desc">{item.desc}</p>
               </button>
@@ -245,7 +325,7 @@ export default function AiInsights() {
             <div className="my-data-stats">
               <div className="stat-box">
                 <span className="stat-label">Health Profile</span>
-                <span className="stat-val">{myStats.profile ? 'Configured' : 'Default / Inferred'}</span>
+                <span className="stat-val">{myStats.profile ? 'Personalized' : 'Default / Inferred'}</span>
               </div>
               <div className="stat-box">
                 <span className="stat-label">Food Diary Meals</span>
@@ -260,16 +340,81 @@ export default function AiInsights() {
                 <span className="stat-val">{myStats.labs} recorded</span>
               </div>
             </div>
-            <button
-              className="btn-primary-botanical"
-              onClick={handleRunMyData}
-              disabled={loading}
-            >
-              {loading ? 'Evaluating Model...' : 'Re-Run Live Risk Inference'}
-            </button>
+            <div className="eval-date-row" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '1.25rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+              <label htmlFor="eval-date-input" style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>Evaluation Date:</label>
+              <input
+                type="date"
+                id="eval-date-input"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                style={{ padding: '0.4rem 0.8rem', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--surface-input)', color: 'var(--text-primary)' }}
+              />
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Evaluates single-day intake (no multi-day combining)</span>
+            </div>
+            {!hasInsufficientData && (
+              <button
+                className="btn-primary-botanical"
+                onClick={() => handleRunMyData(false)}
+                disabled={loading}
+              >
+                {loading ? 'Evaluating Model...' : 'Re-Run Live Risk Inference'}
+              </button>
+            )}
           </div>
         )}
       </div>
+
+      {/* ── Mode Banners (Explicit separation between Demo vs Live) ── */}
+      {mode === 'preset' && (
+        <div className="mode-banner demo">
+          <div className="mode-pill demo">DEMONSTRATION MODE</div>
+          <div className="mode-banner-text">
+            <strong>Viewing Clinical Demonstration Scenario:</strong> {PRESET_SCENARIOS[activeScenario]?.name}.
+            <span> These results are model projections generated from a simulated archetype and are <strong>NOT</strong> based on your account.</span>
+          </div>
+        </div>
+      )}
+
+      {mode === 'my_data' && predictionData && (
+        <div className="mode-banner live">
+          <div className="mode-pill live">LIVE ACCOUNT MODE</div>
+          <div className="mode-banner-text">
+            <strong>Personalized Evaluation:</strong> Generated from your actual logged records for {selectedDate}
+            <span> ({myStats.entries} meals, {myStats.symptoms} symptoms, {myStats.profile ? 'biometric profile' : 'default biometrics'}).</span>
+          </div>
+        </div>
+      )}
+
+      {/* ── Data Insufficiency Notice (Shown in Live Mode with 0 data) ── */}
+      {mode === 'my_data' && hasInsufficientData && !predictionData && (
+        <div className="insufficient-data-card">
+          <div className="notice-icon">📋</div>
+          <h3 className="notice-title">Insufficient Logged Data for Assessment</h3>
+          <p className="notice-description">
+            You currently have <strong>0 logged meals</strong> in your Food Diary and <strong>0 recorded symptoms</strong>.
+            The ML model evaluates nutritional deficiency risks primarily through daily micronutrient intake totals and symptom patterns.
+            Running the model without your data would produce uncalibrated estimates based solely on zero-intake assumptions.
+          </p>
+          <div className="guidance-steps">
+            <Link to="/food-diary" className="btn-guidance">1. Log Meals in Food Diary</Link>
+            <Link to="/symptoms" className="btn-guidance">2. Record Current Symptoms</Link>
+            <Link to="/health-profile" className="btn-guidance">3. Review Health Profile</Link>
+          </div>
+          <div className="fallback-action">
+            <span>Want to test the model baseline anyway? </span>
+            <button
+              className="btn-link-action"
+              onClick={() => {
+                setForceEvaluateZero(true);
+                handleRunMyData(true);
+              }}
+              disabled={loading}
+            >
+              Evaluate with 0-intake baseline assumptions →
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ── Status / Error ── */}
       {error && (
@@ -282,11 +427,11 @@ export default function AiInsights() {
       )}
 
       {/* ── Data Gaps & Clinical Disclaimer ── */}
-      {dataGaps.length > 0 && (
+      {predictionData && dataGaps.length > 0 && (
         <div className="alert-banner warning">
           <span className="alert-icon">ℹ️</span>
           <div>
-            <strong>Data Integration Notes:</strong>
+            <strong>Data Integration Notes &amp; Micronutrient Coverage:</strong>
             <ul className="gap-list">
               {dataGaps.map((gap, i) => (
                 <li key={i}>{gap}</li>
@@ -308,8 +453,10 @@ export default function AiInsights() {
         <div className="deficiency-results-grid">
           {Object.entries(predictionData).map(([defKey, result]) => {
             const meta = DEFICIENCY_TITLES[defKey] || { title: defKey, subtitle: '', icon: '🔬' };
+            const isInsufficient = result.status === 'insufficient_data';
             const probPercent = Math.round((result.risk_probability || 0) * 100);
-            const levelClass = (result.risk_level || 'Low').toLowerCase();
+            const levelClass = isInsufficient ? 'insufficient' : (result.risk_level || 'Low').toLowerCase();
+            const contributors = extractContributors(result);
 
             return (
               <div className={`deficiency-card ${levelClass}`} key={defKey} id={`card-${defKey}`}>
@@ -321,52 +468,81 @@ export default function AiInsights() {
                       <div className="card-subtitle">{meta.subtitle}</div>
                     </div>
                   </div>
-                  <span className={`risk-badge badge-${levelClass}`}>
-                    {result.risk_level} Risk
-                  </span>
+                  <div className="badge-group">
+                    <span className={`risk-badge badge-${levelClass}`}>
+                      {isInsufficient ? 'Insufficient Data' : `${result.risk_level} Risk`}
+                    </span>
+                    <span className={`card-mode-pill ${mode === 'preset' ? 'demo' : 'live'}`}>
+                      {mode === 'preset' ? 'Demo Projection' : 'Personalized'}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Meter Bar */}
-                <div className="meter-container">
-                  <div className="meter-header">
-                    <span className="meter-label">Model Probability</span>
-                    <span className="meter-val">{probPercent}%</span>
+                {isInsufficient ? (
+                  <div style={{ padding: '0.85rem', background: 'rgba(0,0,0,0.03)', borderRadius: '8px', border: '1px solid var(--border-subtle)', marginTop: '0.5rem' }}>
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                      ℹ️ {result.message}
+                    </p>
+                    <div style={{ marginTop: '0.6rem' }}>
+                      <Link to="/food-diary" style={{ fontSize: '0.82rem', color: 'var(--accent-botanical)', textDecoration: 'underline', fontWeight: 600 }}>
+                        Log meals in Food Diary for {selectedDate} →
+                      </Link>
+                    </div>
                   </div>
-                  <div className="meter-track">
-                    <div
-                      className={`meter-fill fill-${levelClass}`}
-                      style={{ width: `${Math.max(5, probPercent)}%` }}
-                    ></div>
-                  </div>
-                  <div className="meter-scale">
-                    <span>0% (Optimal)</span>
-                    <span>30% Threshold</span>
-                    <span>60% Alert</span>
-                    <span>100%</span>
-                  </div>
-                </div>
+                ) : (
+                  <>
+                    {/* Meter Bar */}
+                    <div className="meter-container">
+                      <div className="meter-header">
+                        <span className="meter-label">Model Probability</span>
+                        <span className="meter-val">{probPercent}%</span>
+                      </div>
+                      <div className="meter-track">
+                        <div
+                          className={`meter-fill fill-${levelClass}`}
+                          style={{ width: `${Math.max(5, probPercent)}%` }}
+                        ></div>
+                      </div>
+                      <div className="meter-scale">
+                        <span>0% (Optimal)</span>
+                        <span>30% Threshold</span>
+                        <span>60% Alert</span>
+                        <span>100%</span>
+                      </div>
+                    </div>
 
                 {/* Contributing Factors (SHAP Explanations) */}
                 <div className="contributors-section">
                   <div className="contributors-title">Attribution &amp; Contributing Factors:</div>
-                  {result.contributors && result.contributors.length > 0 ? (
+                  {contributors.length > 0 ? (
                     <div className="contributors-list">
-                      {result.contributors.map((c, idx) => (
-                        <div className="contributor-item" key={idx}>
-                          <span className="contrib-bullet">✦</span>
-                          <span className="contrib-desc">{c.description || c.feature}</span>
-                          <span className={`contrib-impact impact-${c.direction || 'positive'}`}>
-                            {c.direction === 'increases_risk' ? '+' : '-'}{Math.abs(c.shap_value || 0).toFixed(2)}
-                          </span>
-                        </div>
-                      ))}
+                      {contributors.map((c, idx) => {
+                        const score = c.impact_score ?? c.shap_value ?? 0;
+                        const label = c.display_name || c.description || c.feature;
+                        const cat = c.category || 'factor';
+                        return (
+                          <div className="contributor-item" key={idx}>
+                            <div className="contrib-left">
+                              <span className={`contrib-cat-pill cat-${cat}`}>
+                                {cat}
+                              </span>
+                              <span className="contrib-desc">{label}</span>
+                            </div>
+                            <span className={`contrib-impact impact-${c.direction || 'increases_risk'}`}>
+                              +{Math.abs(score).toFixed(2)} SHAP
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : (
                     <div className="no-contributors">
-                      Baseline risk profile within standard physiological bounds.
+                      No reliable explanation available (no risk-increasing factors above threshold detected for this profile).
                     </div>
                   )}
                 </div>
+              </>
+            )}
 
                 {/* Disclaimer */}
                 <div className="card-disclaimer">
@@ -377,6 +553,14 @@ export default function AiInsights() {
           })}
         </div>
       )}
+
+      {/* ── Phase 02 Recommendation Engine ── */}
+      <RecommendationsSection
+        data={recommendationsData}
+        loading={recLoading}
+        error={recError}
+        onRefresh={handleRefreshRecommendations}
+      />
 
       {/* ── Clinical Notice Footer ── */}
       <footer className="clinical-notice-card">
