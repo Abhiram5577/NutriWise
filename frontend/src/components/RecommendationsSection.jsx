@@ -2,7 +2,7 @@ import React from 'react';
 import './RecommendationsSection.css';
 
 /**
- * RecommendationsSection — Phase 02 Recommendation Engine Display.
+ * RecommendationsSection — Clinical Nutrition Intervention Engine Display.
  * Renders ranked food recommendations tailored to address predicted nutrient risks
  * while respecting dietary patterns and allergen exclusions.
  */
@@ -16,7 +16,7 @@ export default function RecommendationsSection({
     return (
       <div className="recommendations-container" id="recommendations-section">
         <div className="rec-header">
-          <div className="rec-eyebrow">Phase 02 • Nutrition Intervention Engine</div>
+          <div className="rec-eyebrow">Personalized Clinical Nutrition Guidance</div>
           <h2 className="rec-title">Targeted Dietary Recommendations</h2>
         </div>
         <div className="rec-loading-grid">
@@ -37,7 +37,7 @@ export default function RecommendationsSection({
     return (
       <div className="recommendations-container" id="recommendations-section">
         <div className="rec-header">
-          <div className="rec-eyebrow">Phase 02 • Nutrition Intervention Engine</div>
+          <div className="rec-eyebrow">Personalized Clinical Nutrition Guidance</div>
           <h2 className="rec-title">Targeted Dietary Recommendations</h2>
         </div>
         <div className="rec-alert-error">

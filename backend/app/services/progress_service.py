@@ -61,7 +61,10 @@ def compute_longitudinal_progress(
         avg_calcium = round(total_calcium / distinct_log_days, 1) if distinct_log_days > 0 else 0
 
         # Symptoms count in window
-        window_symptoms = [s for s in symptoms if s.symptom_date and start_date <= s.symptom_date.date() <= end_date]
+        window_symptoms = [
+            s for s in symptoms
+            if s.symptom_date and start_date <= (s.symptom_date if isinstance(s.symptom_date, date) else s.symptom_date.date()) <= end_date
+        ]
 
         # Modeled recovery score: Higher adherence & balanced intake reduce risk
         baseline_risk_index = 65.0  # arbitrary baseline risk

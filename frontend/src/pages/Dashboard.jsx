@@ -186,8 +186,8 @@ export default function Dashboard() {
               <div className="stat-lbl">ML Targets</div>
             </div>
             <div className="stat-editorial-box">
-              <div className="stat-num">P2</div>
-              <div className="stat-lbl">Phase</div>
+              <div className="stat-num">Live</div>
+              <div className="stat-lbl">Status</div>
             </div>
           </div>
         </div>

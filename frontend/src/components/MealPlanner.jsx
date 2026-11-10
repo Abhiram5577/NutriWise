@@ -64,7 +64,7 @@ export default function MealPlanner() {
     <div className="meal-planner-container">
       <div className="meal-planner-header">
         <div>
-          <span className="eyebrow-label">Weeks 5–6 Deliverable</span>
+          <span className="eyebrow-label">Clinical Dietary Guidance</span>
           <h2 className="section-title">7-Day Personalized Meal Planner</h2>
           <p className="section-subtitle">
             Tailored daily breakfast, lunch, dinner, and snack suggestions formulated to address your specific deficiency risks.
