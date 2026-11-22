@@ -25,3 +25,4 @@ describe('Frontend API Client & Module Integrity', () => {
     expect(typeof progressApi.getMe).toBe('function');
   });
 });
+
