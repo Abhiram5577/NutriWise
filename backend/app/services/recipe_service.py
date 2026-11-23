@@ -209,10 +209,50 @@ async def search_recipes(query: str, target_nutrient: Optional[str] = None) -> L
     return results
 
 
-def get_recipe_by_id(recipe_id: str) -> Optional[Dict[str, Any]]:
-    """Fetch recipe details by ID."""
+async def get_recipe_by_id(recipe_id: str) -> Optional[Dict[str, Any]]:
+    """Fetch recipe details from the local catalog or TheMealDB."""
     for r in LOCAL_RECIPES:
         if r["id"] == recipe_id:
             return r
+
+    prefix = "themealdb_"
+    remote_id = recipe_id[len(prefix):] if recipe_id.startswith(prefix) else ""
+    if not remote_id.isdigit():
+        return None
+
+    try:
+        async with httpx.AsyncClient(timeout=4.0) as client:
+            response = await client.get(THEMEALDB_LOOKUP_URL, params={"i": remote_id})
+            if response.status_code != 200:
+                return None
+            meal = (response.json().get("meals") or [None])[0]
+            if not meal:
+                return None
+
+            ingredients = []
+            for i in range(1, 21):
+                ingredient = meal.get(f"strIngredient{i}")
+                measure = meal.get(f"strMeasure{i}")
+                if ingredient and ingredient.strip():
+                    ingredients.append(f"{measure.strip() if measure else ''} {ingredient.strip()}".strip())
+
+            return {
+                "id": f"themealdb_{meal.get('idMeal') or remote_id}",
+                "title": meal.get("strMeal") or "Recipe",
+                "category": meal.get("strCategory"),
+                "cuisine": meal.get("strArea"),
+                "diet_tags": ["omnivore"],
+                "target_nutrients": [],
+                "prep_time_minutes": 15,
+                "cook_time_minutes": 30,
+                "calories_per_serving": 450,
+                "ingredients": ingredients,
+                "instructions": meal.get("strInstructions") or "",
+                "thumbnail": meal.get("strMealThumb"),
+                "source_url": meal.get("strSource") or meal.get("strYoutube"),
+                "deficiency_benefit": "Wholesome meal suited to support balanced nutrient intake.",
+            }
+    except Exception:
+        return None
     return None
 

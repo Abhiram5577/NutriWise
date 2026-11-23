@@ -78,7 +78,7 @@ export default function LongitudinalTracker() {
 
           {/* Modeled Deficiency Risk Score */}
           <div className="milestone-stat-box">
-            <span className="stat-label">Projected Deficiency Risk</span>
+            <span className="stat-label">Adherence-Based Estimate</span>
             <div className="stat-value-group">
               <span className="stat-number">{activeMilestone.projected_deficiency_risk_index}/100</span>
               <span className="stat-delta">
@@ -86,7 +86,7 @@ export default function LongitudinalTracker() {
               </span>
             </div>
             <p className="stat-footer-text">
-              Model predicts risk reduction based on consistent adherence to nutrient-dense foods.
+              Illustrative index calculated from logged-day adherence; it is not a clinical risk prediction.
             </p>
           </div>
 

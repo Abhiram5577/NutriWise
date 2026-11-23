@@ -25,9 +25,9 @@ async def list_recipes(
 
 @router.get("/{recipe_id}", response_model=Dict[str, Any])
 @router.get("/api/recipes/{recipe_id}", response_model=Dict[str, Any])
-def get_recipe_details(recipe_id: str):
+async def get_recipe_details(recipe_id: str):
     """Retrieve full preparation instructions and ingredient lists for a recipe."""
-    recipe = get_recipe_by_id(recipe_id)
+    recipe = await get_recipe_by_id(recipe_id)
     if not recipe:
         raise HTTPException(status_code=404, detail="Recipe not found")
     return recipe

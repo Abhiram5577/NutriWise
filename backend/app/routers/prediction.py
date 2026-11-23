@@ -160,6 +160,9 @@ async def predict_for_current_user(
                 "fiber_g": e.fiber_g,
                 "vitamin_a_mcg": e.vitamin_a_mcg,
                 "vitamin_c_mg": e.vitamin_c_mg,
+                "vitamin_d_mcg": e.vitamin_d_mcg,
+                "vitamin_b12_mcg": e.vitamin_b12_mcg,
+                "folate_mcg": e.folate_mcg,
                 "calcium_mg": e.calcium_mg,
                 "iron_mg": e.iron_mg,
             }
