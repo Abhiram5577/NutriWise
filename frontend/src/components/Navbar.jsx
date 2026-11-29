@@ -83,7 +83,7 @@ export default function Navbar() {
                 Blood Tests
               </NavLink>
               <NavLink to="/ai-insights" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} id="nav-ai-insights">
-                AI Insights ✨
+                Deficiency Risk
               </NavLink>
               <div className="nav-user-section">
                 <span className="nav-user-pill">

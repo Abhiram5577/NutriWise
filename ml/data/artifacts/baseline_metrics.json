@@ -1,0 +1,162 @@
+{
+  "label_iron_deficiency": {
+    "train_n": 5429,
+    "train_pos": 1131,
+    "val_n": 1164,
+    "val_pos": 242,
+    "precision": 0.4526,
+    "recall": 0.2562,
+    "f1_score": 0.3272,
+    "roc_auc": 0.7269,
+    "confusion_matrix": {
+      "tn": 847,
+      "fp": 75,
+      "fn": 180,
+      "tp": 62
+    }
+  },
+  "label_folate_deficiency": {
+    "train_n": 5664,
+    "train_pos": 2906,
+    "val_n": 1214,
+    "val_pos": 600,
+    "precision": 1.0,
+    "recall": 0.9983,
+    "f1_score": 0.9992,
+    "roc_auc": 0.9997,
+    "confusion_matrix": {
+      "tn": 614,
+      "fp": 0,
+      "fn": 1,
+      "tp": 599
+    }
+  },
+  "label_calcium_deficiency": {
+    "train_n": 5664,
+    "train_pos": 3260,
+    "val_n": 1214,
+    "val_pos": 671,
+    "precision": 0.9985,
+    "recall": 0.9791,
+    "f1_score": 0.9887,
+    "roc_auc": 0.9943,
+    "confusion_matrix": {
+      "tn": 542,
+      "fp": 1,
+      "fn": 14,
+      "tp": 657
+    }
+  },
+  "label_vitamin_d_deficiency": {
+    "train_n": 5664,
+    "train_pos": 4051,
+    "val_n": 1214,
+    "val_pos": 852,
+    "precision": 1.0,
+    "recall": 0.9988,
+    "f1_score": 0.9994,
+    "roc_auc": 0.9999,
+    "confusion_matrix": {
+      "tn": 362,
+      "fp": 0,
+      "fn": 1,
+      "tp": 851
+    }
+  },
+  "label_vitamin_b12_deficiency": {
+    "train_n": 5664,
+    "train_pos": 1363,
+    "val_n": 1214,
+    "val_pos": 294,
+    "precision": 1.0,
+    "recall": 0.9626,
+    "f1_score": 0.9809,
+    "roc_auc": 0.9839,
+    "confusion_matrix": {
+      "tn": 920,
+      "fp": 0,
+      "fn": 11,
+      "tp": 283
+    }
+  },
+  "label_magnesium_deficiency": {
+    "train_n": 5664,
+    "train_pos": 3626,
+    "val_n": 1214,
+    "val_pos": 749,
+    "precision": 0.996,
+    "recall": 0.9947,
+    "f1_score": 0.9953,
+    "roc_auc": 0.9999,
+    "confusion_matrix": {
+      "tn": 462,
+      "fp": 3,
+      "fn": 4,
+      "tp": 745
+    }
+  },
+  "label_zinc_deficiency": {
+    "train_n": 5664,
+    "train_pos": 2179,
+    "val_n": 1214,
+    "val_pos": 463,
+    "precision": 0.9957,
+    "recall": 0.9978,
+    "f1_score": 0.9968,
+    "roc_auc": 1.0,
+    "confusion_matrix": {
+      "tn": 749,
+      "fp": 2,
+      "fn": 1,
+      "tp": 462
+    }
+  },
+  "label_vitamin_a_deficiency": {
+    "train_n": 5664,
+    "train_pos": 3414,
+    "val_n": 1214,
+    "val_pos": 704,
+    "precision": 1.0,
+    "recall": 0.9986,
+    "f1_score": 0.9993,
+    "roc_auc": 1.0,
+    "confusion_matrix": {
+      "tn": 510,
+      "fp": 0,
+      "fn": 1,
+      "tp": 703
+    }
+  },
+  "label_vitamin_c_deficiency": {
+    "train_n": 5664,
+    "train_pos": 3213,
+    "val_n": 1214,
+    "val_pos": 676,
+    "precision": 0.997,
+    "recall": 0.9926,
+    "f1_score": 0.9948,
+    "roc_auc": 1.0,
+    "confusion_matrix": {
+      "tn": 536,
+      "fp": 2,
+      "fn": 5,
+      "tp": 671
+    }
+  },
+  "label_vitamin_b6_deficiency": {
+    "train_n": 5664,
+    "train_pos": 1578,
+    "val_n": 1214,
+    "val_pos": 310,
+    "precision": 0.9903,
+    "recall": 0.9903,
+    "f1_score": 0.9903,
+    "roc_auc": 0.9999,
+    "confusion_matrix": {
+      "tn": 901,
+      "fp": 3,
+      "fn": 3,
+      "tp": 307
+    }
+  }
+}

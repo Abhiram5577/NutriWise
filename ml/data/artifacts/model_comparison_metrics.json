@@ -1,0 +1,537 @@
+{
+  "macro_averages": {
+    "val_rf_baseline": {
+      "precision": 0.9419,
+      "recall": 0.9177,
+      "f1_score": 0.9275,
+      "roc_auc": 0.9704,
+      "brier_score": 0.0214
+    },
+    "val_xgboost": {
+      "precision": 0.9327,
+      "recall": 0.9616,
+      "f1_score": 0.9409,
+      "roc_auc": 0.9691,
+      "brier_score": 0.0177
+    },
+    "test_xgboost": {
+      "precision": 0.9321,
+      "recall": 0.9587,
+      "f1_score": 0.9401,
+      "roc_auc": 0.9694,
+      "brier_score": 0.0173
+    }
+  },
+  "per_nutrient": {
+    "label_iron_deficiency": {
+      "scale_pos_weight": 3.8002,
+      "val_rf_baseline": {
+        "n": 1164,
+        "pos": 242,
+        "threshold": 0.5,
+        "precision": 0.4414,
+        "recall": 0.2645,
+        "f1_score": 0.3307,
+        "roc_auc": 0.7269,
+        "brier_score": 0.1601,
+        "confusion_matrix": {
+          "tn": 841,
+          "fp": 81,
+          "fn": 178,
+          "tp": 64
+        }
+      },
+      "val_xgboost": {
+        "n": 1164,
+        "pos": 242,
+        "threshold": 0.21,
+        "precision": 0.332,
+        "recall": 0.686,
+        "f1_score": 0.4474,
+        "roc_auc": 0.7087,
+        "brier_score": 0.1494,
+        "confusion_matrix": {
+          "tn": 588,
+          "fp": 334,
+          "fn": 76,
+          "tp": 166
+        }
+      },
+      "test_xgboost": {
+        "n": 1163,
+        "pos": 242,
+        "threshold": 0.21,
+        "precision": 0.3278,
+        "recall": 0.6488,
+        "f1_score": 0.4355,
+        "roc_auc": 0.7082,
+        "brier_score": 0.1505,
+        "confusion_matrix": {
+          "tn": 599,
+          "fp": 322,
+          "fn": 85,
+          "tp": 157
+        }
+      }
+    },
+    "label_folate_deficiency": {
+      "scale_pos_weight": 0.9491,
+      "val_rf_baseline": {
+        "n": 1214,
+        "pos": 600,
+        "threshold": 0.5,
+        "precision": 1.0,
+        "recall": 0.9983,
+        "f1_score": 0.9992,
+        "roc_auc": 0.9997,
+        "brier_score": 0.0022,
+        "confusion_matrix": {
+          "tn": 614,
+          "fp": 0,
+          "fn": 1,
+          "tp": 599
+        }
+      },
+      "val_xgboost": {
+        "n": 1214,
+        "pos": 600,
+        "threshold": 0.34,
+        "precision": 0.9983,
+        "recall": 0.9983,
+        "f1_score": 0.9983,
+        "roc_auc": 0.9998,
+        "brier_score": 0.0021,
+        "confusion_matrix": {
+          "tn": 613,
+          "fp": 1,
+          "fn": 1,
+          "tp": 599
+        }
+      },
+      "test_xgboost": {
+        "n": 1214,
+        "pos": 608,
+        "threshold": 0.34,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "roc_auc": 1.0,
+        "brier_score": 0.0008,
+        "confusion_matrix": {
+          "tn": 606,
+          "fp": 0,
+          "fn": 0,
+          "tp": 608
+        }
+      }
+    },
+    "label_calcium_deficiency": {
+      "scale_pos_weight": 0.7374,
+      "val_rf_baseline": {
+        "n": 1214,
+        "pos": 671,
+        "threshold": 0.5,
+        "precision": 0.9985,
+        "recall": 0.9791,
+        "f1_score": 0.9887,
+        "roc_auc": 0.9943,
+        "brier_score": 0.0134,
+        "confusion_matrix": {
+          "tn": 542,
+          "fp": 1,
+          "fn": 14,
+          "tp": 657
+        }
+      },
+      "val_xgboost": {
+        "n": 1214,
+        "pos": 671,
+        "threshold": 0.49,
+        "precision": 0.9985,
+        "recall": 0.9881,
+        "f1_score": 0.9933,
+        "roc_auc": 0.9947,
+        "brier_score": 0.0076,
+        "confusion_matrix": {
+          "tn": 542,
+          "fp": 1,
+          "fn": 8,
+          "tp": 663
+        }
+      },
+      "test_xgboost": {
+        "n": 1214,
+        "pos": 685,
+        "threshold": 0.49,
+        "precision": 0.9956,
+        "recall": 0.9927,
+        "f1_score": 0.9942,
+        "roc_auc": 0.9971,
+        "brier_score": 0.0056,
+        "confusion_matrix": {
+          "tn": 526,
+          "fp": 3,
+          "fn": 5,
+          "tp": 680
+        }
+      }
+    },
+    "label_vitamin_d_deficiency": {
+      "scale_pos_weight": 0.3982,
+      "val_rf_baseline": {
+        "n": 1214,
+        "pos": 852,
+        "threshold": 0.5,
+        "precision": 1.0,
+        "recall": 0.9988,
+        "f1_score": 0.9994,
+        "roc_auc": 0.9999,
+        "brier_score": 0.0021,
+        "confusion_matrix": {
+          "tn": 362,
+          "fp": 0,
+          "fn": 1,
+          "tp": 851
+        }
+      },
+      "val_xgboost": {
+        "n": 1214,
+        "pos": 852,
+        "threshold": 0.15,
+        "precision": 1.0,
+        "recall": 0.9988,
+        "f1_score": 0.9994,
+        "roc_auc": 1.0,
+        "brier_score": 0.0008,
+        "confusion_matrix": {
+          "tn": 362,
+          "fp": 0,
+          "fn": 1,
+          "tp": 851
+        }
+      },
+      "test_xgboost": {
+        "n": 1214,
+        "pos": 833,
+        "threshold": 0.15,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "roc_auc": 1.0,
+        "brier_score": 0.0,
+        "confusion_matrix": {
+          "tn": 381,
+          "fp": 0,
+          "fn": 0,
+          "tp": 833
+        }
+      }
+    },
+    "label_vitamin_b12_deficiency": {
+      "scale_pos_weight": 3.1555,
+      "val_rf_baseline": {
+        "n": 1214,
+        "pos": 294,
+        "threshold": 0.5,
+        "precision": 1.0,
+        "recall": 0.9626,
+        "f1_score": 0.9809,
+        "roc_auc": 0.9839,
+        "brier_score": 0.0108,
+        "confusion_matrix": {
+          "tn": 920,
+          "fp": 0,
+          "fn": 11,
+          "tp": 283
+        }
+      },
+      "val_xgboost": {
+        "n": 1214,
+        "pos": 294,
+        "threshold": 0.3,
+        "precision": 1.0,
+        "recall": 0.9626,
+        "f1_score": 0.9809,
+        "roc_auc": 0.9875,
+        "brier_score": 0.0095,
+        "confusion_matrix": {
+          "tn": 920,
+          "fp": 0,
+          "fn": 11,
+          "tp": 283
+        }
+      },
+      "test_xgboost": {
+        "n": 1214,
+        "pos": 303,
+        "threshold": 0.3,
+        "precision": 1.0,
+        "recall": 0.9571,
+        "f1_score": 0.9781,
+        "roc_auc": 0.989,
+        "brier_score": 0.0107,
+        "confusion_matrix": {
+          "tn": 911,
+          "fp": 0,
+          "fn": 13,
+          "tp": 290
+        }
+      }
+    },
+    "label_magnesium_deficiency": {
+      "scale_pos_weight": 0.5621,
+      "val_rf_baseline": {
+        "n": 1214,
+        "pos": 749,
+        "threshold": 0.5,
+        "precision": 0.996,
+        "recall": 0.9947,
+        "f1_score": 0.9953,
+        "roc_auc": 0.9999,
+        "brier_score": 0.0069,
+        "confusion_matrix": {
+          "tn": 462,
+          "fp": 3,
+          "fn": 4,
+          "tp": 745
+        }
+      },
+      "val_xgboost": {
+        "n": 1214,
+        "pos": 749,
+        "threshold": 0.75,
+        "precision": 1.0,
+        "recall": 0.9973,
+        "f1_score": 0.9987,
+        "roc_auc": 1.0,
+        "brier_score": 0.0019,
+        "confusion_matrix": {
+          "tn": 465,
+          "fp": 0,
+          "fn": 2,
+          "tp": 747
+        }
+      },
+      "test_xgboost": {
+        "n": 1214,
+        "pos": 753,
+        "threshold": 0.75,
+        "precision": 1.0,
+        "recall": 0.9973,
+        "f1_score": 0.9987,
+        "roc_auc": 1.0,
+        "brier_score": 0.0013,
+        "confusion_matrix": {
+          "tn": 461,
+          "fp": 0,
+          "fn": 2,
+          "tp": 751
+        }
+      }
+    },
+    "label_zinc_deficiency": {
+      "scale_pos_weight": 1.5994,
+      "val_rf_baseline": {
+        "n": 1214,
+        "pos": 463,
+        "threshold": 0.5,
+        "precision": 0.9957,
+        "recall": 0.9978,
+        "f1_score": 0.9968,
+        "roc_auc": 1.0,
+        "brier_score": 0.0045,
+        "confusion_matrix": {
+          "tn": 749,
+          "fp": 2,
+          "fn": 1,
+          "tp": 462
+        }
+      },
+      "val_xgboost": {
+        "n": 1214,
+        "pos": 463,
+        "threshold": 0.19,
+        "precision": 0.9978,
+        "recall": 0.9957,
+        "f1_score": 0.9968,
+        "roc_auc": 1.0,
+        "brier_score": 0.0022,
+        "confusion_matrix": {
+          "tn": 750,
+          "fp": 1,
+          "fn": 2,
+          "tp": 461
+        }
+      },
+      "test_xgboost": {
+        "n": 1214,
+        "pos": 453,
+        "threshold": 0.19,
+        "precision": 0.9978,
+        "recall": 0.9978,
+        "f1_score": 0.9978,
+        "roc_auc": 1.0,
+        "brier_score": 0.0012,
+        "confusion_matrix": {
+          "tn": 760,
+          "fp": 1,
+          "fn": 1,
+          "tp": 452
+        }
+      }
+    },
+    "label_vitamin_a_deficiency": {
+      "scale_pos_weight": 0.6591,
+      "val_rf_baseline": {
+        "n": 1214,
+        "pos": 704,
+        "threshold": 0.5,
+        "precision": 1.0,
+        "recall": 0.9986,
+        "f1_score": 0.9993,
+        "roc_auc": 1.0,
+        "brier_score": 0.0031,
+        "confusion_matrix": {
+          "tn": 510,
+          "fp": 0,
+          "fn": 1,
+          "tp": 703
+        }
+      },
+      "val_xgboost": {
+        "n": 1214,
+        "pos": 704,
+        "threshold": 0.15,
+        "precision": 1.0,
+        "recall": 0.9986,
+        "f1_score": 0.9993,
+        "roc_auc": 1.0,
+        "brier_score": 0.0008,
+        "confusion_matrix": {
+          "tn": 510,
+          "fp": 0,
+          "fn": 1,
+          "tp": 703
+        }
+      },
+      "test_xgboost": {
+        "n": 1214,
+        "pos": 742,
+        "threshold": 0.15,
+        "precision": 1.0,
+        "recall": 0.9987,
+        "f1_score": 0.9993,
+        "roc_auc": 1.0,
+        "brier_score": 0.0008,
+        "confusion_matrix": {
+          "tn": 472,
+          "fp": 0,
+          "fn": 1,
+          "tp": 741
+        }
+      }
+    },
+    "label_vitamin_c_deficiency": {
+      "scale_pos_weight": 0.7628,
+      "val_rf_baseline": {
+        "n": 1214,
+        "pos": 676,
+        "threshold": 0.5,
+        "precision": 0.997,
+        "recall": 0.9926,
+        "f1_score": 0.9948,
+        "roc_auc": 1.0,
+        "brier_score": 0.0043,
+        "confusion_matrix": {
+          "tn": 536,
+          "fp": 2,
+          "fn": 5,
+          "tp": 671
+        }
+      },
+      "val_xgboost": {
+        "n": 1214,
+        "pos": 676,
+        "threshold": 0.41,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "roc_auc": 1.0,
+        "brier_score": 0.0001,
+        "confusion_matrix": {
+          "tn": 538,
+          "fp": 0,
+          "fn": 0,
+          "tp": 676
+        }
+      },
+      "test_xgboost": {
+        "n": 1214,
+        "pos": 683,
+        "threshold": 0.41,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "roc_auc": 1.0,
+        "brier_score": 0.0004,
+        "confusion_matrix": {
+          "tn": 531,
+          "fp": 0,
+          "fn": 0,
+          "tp": 683
+        }
+      }
+    },
+    "label_vitamin_b6_deficiency": {
+      "scale_pos_weight": 2.5894,
+      "val_rf_baseline": {
+        "n": 1214,
+        "pos": 310,
+        "threshold": 0.5,
+        "precision": 0.9903,
+        "recall": 0.9903,
+        "f1_score": 0.9903,
+        "roc_auc": 0.9999,
+        "brier_score": 0.0066,
+        "confusion_matrix": {
+          "tn": 901,
+          "fp": 3,
+          "fn": 3,
+          "tp": 307
+        }
+      },
+      "val_xgboost": {
+        "n": 1214,
+        "pos": 310,
+        "threshold": 0.48,
+        "precision": 1.0,
+        "recall": 0.9903,
+        "f1_score": 0.9951,
+        "roc_auc": 1.0,
+        "brier_score": 0.0022,
+        "confusion_matrix": {
+          "tn": 904,
+          "fp": 0,
+          "fn": 3,
+          "tp": 307
+        }
+      },
+      "test_xgboost": {
+        "n": 1214,
+        "pos": 342,
+        "threshold": 0.48,
+        "precision": 1.0,
+        "recall": 0.9942,
+        "f1_score": 0.9971,
+        "roc_auc": 1.0,
+        "brier_score": 0.0014,
+        "confusion_matrix": {
+          "tn": 872,
+          "fp": 0,
+          "fn": 2,
+          "tp": 340
+        }
+      }
+    }
+  }
+}

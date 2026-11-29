@@ -7,5 +7,16 @@ from app.models.food_item import FoodItem
 from app.models.symptom import Symptom
 from app.models.lab_result import LabResult
 from app.models.meal_plan import MealPlan, MealPlanDay
+from app.models.deficiency_assessment import DeficiencyAssessment
 
-__all__ = ["User", "HealthProfile", "FoodDiaryEntry", "FoodItem", "Symptom", "LabResult", "MealPlan", "MealPlanDay"]
+__all__ = [
+    "User",
+    "HealthProfile",
+    "FoodDiaryEntry",
+    "FoodItem",
+    "Symptom",
+    "LabResult",
+    "MealPlan",
+    "MealPlanDay",
+    "DeficiencyAssessment",
+]

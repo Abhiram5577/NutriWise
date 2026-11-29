@@ -15,11 +15,10 @@ from app.routers import (
     symptom,
     lab_result,
     nutrition,
-    prediction,
-    recommendations,
     meal_plans,
     recipes,
     progress,
+    deficiency_risk,
 )
 
 logger = logging.getLogger("nutriwise")
@@ -60,6 +59,12 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning("Could not connect to database on startup: %s", e)
         logger.warning("The server will start, but DB-dependent endpoints will fail.")
+    try:
+        from app.services.deficiency_service import get_predictor
+        get_predictor()
+        logger.info("DeficiencyRiskPredictor singleton preloaded.")
+    except Exception as e:
+        logger.warning("Could not preload DeficiencyRiskPredictor: %s", e)
     yield
 
 
@@ -107,11 +112,10 @@ app.include_router(health_profile.router)
 app.include_router(symptom.router)
 app.include_router(lab_result.router)
 app.include_router(nutrition.router)
-app.include_router(prediction.router)
-app.include_router(recommendations.router)
 app.include_router(meal_plans.router)
 app.include_router(recipes.router)
 app.include_router(progress.router)
+app.include_router(deficiency_risk.router)
 
 
 @app.get("/", tags=["Root"])

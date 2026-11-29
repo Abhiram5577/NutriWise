@@ -1,0 +1,522 @@
+{
+  "label_iron_deficiency": [
+    {
+      "feature": "gender",
+      "category": "profile",
+      "mean_abs_shap": 0.3054
+    },
+    {
+      "feature": "iron_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.2238
+    },
+    {
+      "feature": "symptom_anemia_history",
+      "category": "symptom",
+      "mean_abs_shap": 0.1659
+    },
+    {
+      "feature": "bmi",
+      "category": "profile",
+      "mean_abs_shap": 0.161
+    },
+    {
+      "feature": "age",
+      "category": "profile",
+      "mean_abs_shap": 0.1606
+    },
+    {
+      "feature": "carbs_g",
+      "category": "dietary",
+      "mean_abs_shap": 0.1219
+    },
+    {
+      "feature": "iron_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.1097
+    },
+    {
+      "feature": "height_cm",
+      "category": "profile",
+      "mean_abs_shap": 0.1047
+    },
+    {
+      "feature": "vitamin_b12_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.0766
+    },
+    {
+      "feature": "fat_g",
+      "category": "dietary",
+      "mean_abs_shap": 0.0662
+    }
+  ],
+  "label_folate_deficiency": [
+    {
+      "feature": "folate_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 6.3271
+    },
+    {
+      "feature": "folate_mcg",
+      "category": "dietary",
+      "mean_abs_shap": 1.5867
+    },
+    {
+      "feature": "iron_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.4838
+    },
+    {
+      "feature": "is_pregnant",
+      "category": "profile",
+      "mean_abs_shap": 0.1222
+    },
+    {
+      "feature": "age",
+      "category": "profile",
+      "mean_abs_shap": 0.1053
+    },
+    {
+      "feature": "vitamin_a_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.0995
+    },
+    {
+      "feature": "vitamin_b12_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.0851
+    },
+    {
+      "feature": "calcium_to_magnesium_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.0836
+    },
+    {
+      "feature": "folate_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.0706
+    },
+    {
+      "feature": "vitamin_b12_mcg",
+      "category": "dietary",
+      "mean_abs_shap": 0.0701
+    }
+  ],
+  "label_calcium_deficiency": [
+    {
+      "feature": "calcium_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 5.6152
+    },
+    {
+      "feature": "calcium_mg",
+      "category": "dietary",
+      "mean_abs_shap": 0.7503
+    },
+    {
+      "feature": "age",
+      "category": "profile",
+      "mean_abs_shap": 0.3235
+    },
+    {
+      "feature": "fat_g",
+      "category": "dietary",
+      "mean_abs_shap": 0.1736
+    },
+    {
+      "feature": "vitamin_c_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.1674
+    },
+    {
+      "feature": "iron_mg",
+      "category": "dietary",
+      "mean_abs_shap": 0.1658
+    },
+    {
+      "feature": "sleep_hours_weekday",
+      "category": "profile",
+      "mean_abs_shap": 0.1654
+    },
+    {
+      "feature": "bmi",
+      "category": "profile",
+      "mean_abs_shap": 0.1342
+    },
+    {
+      "feature": "height_cm",
+      "category": "profile",
+      "mean_abs_shap": 0.1315
+    },
+    {
+      "feature": "folate_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.1311
+    }
+  ],
+  "label_vitamin_d_deficiency": [
+    {
+      "feature": "vitamin_d_mcg",
+      "category": "dietary",
+      "mean_abs_shap": 5.9912
+    },
+    {
+      "feature": "vitamin_d_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 1.0753
+    },
+    {
+      "feature": "vitamin_d_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.3713
+    },
+    {
+      "feature": "calories",
+      "category": "dietary",
+      "mean_abs_shap": 0.0772
+    },
+    {
+      "feature": "vitamin_b12_mcg",
+      "category": "dietary",
+      "mean_abs_shap": 0.0581
+    },
+    {
+      "feature": "age",
+      "category": "profile",
+      "mean_abs_shap": 0.0285
+    },
+    {
+      "feature": "calcium_mg",
+      "category": "dietary",
+      "mean_abs_shap": 0.0205
+    },
+    {
+      "feature": "vitamin_b12_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.0091
+    },
+    {
+      "feature": "protein_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.0073
+    },
+    {
+      "feature": "magnesium_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.007
+    }
+  ],
+  "label_vitamin_b12_deficiency": [
+    {
+      "feature": "vitamin_b12_mcg",
+      "category": "dietary",
+      "mean_abs_shap": 3.5752
+    },
+    {
+      "feature": "vitamin_b12_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.8929
+    },
+    {
+      "feature": "age",
+      "category": "profile",
+      "mean_abs_shap": 0.6299
+    },
+    {
+      "feature": "iron_mg",
+      "category": "dietary",
+      "mean_abs_shap": 0.2919
+    },
+    {
+      "feature": "vitamin_b12_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.2644
+    },
+    {
+      "feature": "protein_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.222
+    },
+    {
+      "feature": "bmi",
+      "category": "profile",
+      "mean_abs_shap": 0.1987
+    },
+    {
+      "feature": "folate_mcg",
+      "category": "dietary",
+      "mean_abs_shap": 0.1906
+    },
+    {
+      "feature": "fiber_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.1859
+    },
+    {
+      "feature": "calcium_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.1693
+    }
+  ],
+  "label_magnesium_deficiency": [
+    {
+      "feature": "magnesium_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 6.302
+    },
+    {
+      "feature": "magnesium_mg",
+      "category": "dietary",
+      "mean_abs_shap": 1.1374
+    },
+    {
+      "feature": "gender",
+      "category": "profile",
+      "mean_abs_shap": 0.5838
+    },
+    {
+      "feature": "age",
+      "category": "profile",
+      "mean_abs_shap": 0.3525
+    },
+    {
+      "feature": "iron_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.1922
+    },
+    {
+      "feature": "fiber_g",
+      "category": "dietary",
+      "mean_abs_shap": 0.1816
+    },
+    {
+      "feature": "calcium_to_magnesium_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.1563
+    },
+    {
+      "feature": "calories",
+      "category": "dietary",
+      "mean_abs_shap": 0.1068
+    },
+    {
+      "feature": "magnesium_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.1057
+    },
+    {
+      "feature": "calcium_mg",
+      "category": "dietary",
+      "mean_abs_shap": 0.083
+    }
+  ],
+  "label_zinc_deficiency": [
+    {
+      "feature": "zinc_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 7.046
+    },
+    {
+      "feature": "zinc_mg",
+      "category": "dietary",
+      "mean_abs_shap": 1.0387
+    },
+    {
+      "feature": "gender",
+      "category": "profile",
+      "mean_abs_shap": 0.254
+    },
+    {
+      "feature": "magnesium_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.1944
+    },
+    {
+      "feature": "height_cm",
+      "category": "profile",
+      "mean_abs_shap": 0.161
+    },
+    {
+      "feature": "vitamin_c_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.133
+    },
+    {
+      "feature": "protein_g",
+      "category": "dietary",
+      "mean_abs_shap": 0.0984
+    },
+    {
+      "feature": "folate_mcg",
+      "category": "dietary",
+      "mean_abs_shap": 0.0978
+    },
+    {
+      "feature": "vitamin_a_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.0851
+    },
+    {
+      "feature": "fiber_g",
+      "category": "dietary",
+      "mean_abs_shap": 0.0827
+    }
+  ],
+  "label_vitamin_a_deficiency": [
+    {
+      "feature": "vitamin_a_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 5.4027
+    },
+    {
+      "feature": "vitamin_a_mcg",
+      "category": "dietary",
+      "mean_abs_shap": 2.3821
+    },
+    {
+      "feature": "vitamin_a_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.6167
+    },
+    {
+      "feature": "magnesium_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.2243
+    },
+    {
+      "feature": "carbs_g",
+      "category": "dietary",
+      "mean_abs_shap": 0.1825
+    },
+    {
+      "feature": "calories",
+      "category": "dietary",
+      "mean_abs_shap": 0.1384
+    },
+    {
+      "feature": "gender",
+      "category": "profile",
+      "mean_abs_shap": 0.08
+    },
+    {
+      "feature": "vitamin_b12_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.0261
+    },
+    {
+      "feature": "bmi",
+      "category": "profile",
+      "mean_abs_shap": 0.0222
+    },
+    {
+      "feature": "vitamin_c_mg",
+      "category": "dietary",
+      "mean_abs_shap": 0.0198
+    }
+  ],
+  "label_vitamin_c_deficiency": [
+    {
+      "feature": "vitamin_c_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 6.4085
+    },
+    {
+      "feature": "vitamin_c_mg",
+      "category": "dietary",
+      "mean_abs_shap": 1.3812
+    },
+    {
+      "feature": "gender",
+      "category": "profile",
+      "mean_abs_shap": 0.4606
+    },
+    {
+      "feature": "vitamin_c_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.3464
+    },
+    {
+      "feature": "protein_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.2493
+    },
+    {
+      "feature": "vitamin_c_to_iron_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.1896
+    },
+    {
+      "feature": "vitamin_a_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.1062
+    },
+    {
+      "feature": "iron_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.0984
+    },
+    {
+      "feature": "vitamin_b6_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.0958
+    },
+    {
+      "feature": "sleep_hours_weekday",
+      "category": "profile",
+      "mean_abs_shap": 0.0908
+    }
+  ],
+  "label_vitamin_b6_deficiency": [
+    {
+      "feature": "vitamin_b6_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 6.364
+    },
+    {
+      "feature": "vitamin_b6_mg",
+      "category": "dietary",
+      "mean_abs_shap": 2.5336
+    },
+    {
+      "feature": "age",
+      "category": "profile",
+      "mean_abs_shap": 0.3322
+    },
+    {
+      "feature": "gender",
+      "category": "profile",
+      "mean_abs_shap": 0.1895
+    },
+    {
+      "feature": "vitamin_b6_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.1011
+    },
+    {
+      "feature": "calcium_to_magnesium_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.082
+    },
+    {
+      "feature": "calcium_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.0783
+    },
+    {
+      "feature": "protein_per_1000kcal",
+      "category": "dietary",
+      "mean_abs_shap": 0.0492
+    },
+    {
+      "feature": "protein_per_kg",
+      "category": "dietary",
+      "mean_abs_shap": 0.0435
+    },
+    {
+      "feature": "iron_rda_ratio",
+      "category": "dietary",
+      "mean_abs_shap": 0.0405
+    }
+  ]
+}

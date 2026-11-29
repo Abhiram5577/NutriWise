@@ -1,605 +1,642 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { getPredictionDemo, getPredictionForMe } from '../api/prediction';
-import { getMyRecommendations, getDemoRecommendations } from '../api/recommendations';
+import {
+  assessDeficiencyRisk,
+  getAssessmentHistory,
+  getAssessmentById,
+} from '../api/deficiencyRisk';
 import { getHealthProfile } from '../api/healthProfile';
-import { getFoodEntries, getFoodEntriesByDate } from '../api/foodDiary';
+import { getFoodEntries } from '../api/foodDiary';
 import { getSymptoms } from '../api/symptoms';
 import { getLabResults } from '../api/labResults';
-import RecommendationsSection from '../components/RecommendationsSection';
 import './AiInsights.css';
 
-const PRESET_SCENARIOS = {
-  vegan_fatigue: {
-    name: 'Vegan with Chronic Fatigue & Tingling',
-    desc: 'Simulated plant-based diet with low iron/B12 intake and neurological/energy symptoms',
-    payload: {
-      health_profile: { age: 29, gender: 'female', height_cm: 165, weight_kg: 56, activity_level: 'light', dietary_preference: 'vegan' },
-      food_diary_entries: [
-        { food_name: 'Oatmeal & Almond Milk', calories: 320, protein_g: 8, iron_mg: 1.8, calcium_mg: 120, vitamin_c_mg: 2, fiber_g: 6 },
-        { food_name: 'Green Salad & Avocado', calories: 280, protein_g: 5, iron_mg: 1.5, calcium_mg: 80, vitamin_c_mg: 25, fiber_g: 8 },
-        { food_name: 'White Rice & Steamed Veggies', calories: 450, protein_g: 7, iron_mg: 1.2, calcium_mg: 40, vitamin_c_mg: 15, fiber_g: 4 },
-      ],
-      symptoms: [
-        { symptom_name: 'fatigue', severity: 'severe' },
-        { symptom_name: 'tingling', severity: 'moderate' },
-        { symptom_name: 'cold intolerance', severity: 'mild' },
-      ],
-      requested_targets: ['iron', 'vitamin_b12', 'vitamin_d', 'calcium', 'folate']
-    }
-  },
-  indoor_worker: {
-    name: 'Office Professional (Low Sun Exposure)',
-    desc: 'Simulated sedentary indoor lifestyle with joint pain, low mood, and fast-food dietary pattern',
-    payload: {
-      health_profile: { age: 42, gender: 'male', height_cm: 178, weight_kg: 84, activity_level: 'sedentary', dietary_preference: 'omnivore' },
-      food_diary_entries: [
-        { food_name: 'Coffee & Croissant', calories: 380, protein_g: 6, iron_mg: 1.0, calcium_mg: 50, vitamin_c_mg: 0, fiber_g: 1 },
-        { food_name: 'Fast Food Chicken Sandwich', calories: 650, protein_g: 28, iron_mg: 2.5, calcium_mg: 90, vitamin_c_mg: 2, fiber_g: 2 },
-        { food_name: 'Pasta Bolognese', calories: 720, protein_g: 26, iron_mg: 3.2, calcium_mg: 110, vitamin_c_mg: 8, fiber_g: 4 },
-      ],
-      symptoms: [
-        { symptom_name: 'bone pain', severity: 'moderate' },
-        { symptom_name: 'mood changes', severity: 'moderate' },
-        { symptom_name: 'muscle weakness', severity: 'mild' },
-      ],
-      requested_targets: ['vitamin_d', 'calcium', 'iron', 'vitamin_b12', 'folate']
-    }
-  },
-  balanced_athlete: {
-    name: 'Active Mediterranean Athlete',
-    desc: 'Simulated high nutrient density, whole foods, fortified dairy, and high physical vitality',
-    payload: {
-      health_profile: { age: 31, gender: 'male', height_cm: 182, weight_kg: 76, activity_level: 'very_active', dietary_preference: 'omnivore' },
-      food_diary_entries: [
-        { food_name: 'Greek Yogurt, Berries & Walnuts', calories: 420, protein_g: 24, iron_mg: 2.0, calcium_mg: 350, vitamin_c_mg: 45, fiber_g: 7 },
-        { food_name: 'Grilled Salmon Bowl & Spinach', calories: 680, protein_g: 44, iron_mg: 5.5, calcium_mg: 220, vitamin_c_mg: 35, fiber_g: 9 },
-        { food_name: 'Steak & Sweet Potato', calories: 750, protein_g: 48, iron_mg: 6.8, calcium_mg: 140, vitamin_c_mg: 28, fiber_g: 8 },
-      ],
-      symptoms: [],
-      requested_targets: ['iron', 'vitamin_d', 'vitamin_b12', 'calcium', 'folate']
-    }
-  }
+const NUTRIENT_LABELS = {
+  iron: 'Iron',
+  vitamin_d: 'Vitamin D',
+  vitamin_b12: 'Vitamin B12',
+  calcium: 'Calcium',
+  folate: 'Folate',
+  magnesium: 'Magnesium',
+  zinc: 'Zinc',
+  vitamin_a: 'Vitamin A',
+  vitamin_c: 'Vitamin C',
+  vitamin_b6: 'Vitamin B6',
 };
 
-const DEFICIENCY_TITLES = {
-  iron: { title: 'Iron Deficiency Risk', subtitle: 'Serum Ferritin & Hemoglobin Calibration', icon: '🩸' },
-  vitamin_d: { title: 'Vitamin D3 Deficiency Risk', subtitle: 'Serum 25(OH)D Photobiological Index', icon: '☀️' },
-  vitamin_b12: { title: 'Vitamin B12 Deficiency Risk', subtitle: 'Serum Cobalamin & Neurological Integrity', icon: '🧬' },
-  calcium: { title: 'Calcium Deficiency Risk', subtitle: 'Total Serum Calcium & Skeletal Matrix', icon: '🦴' },
-  folate: { title: 'Folate Deficiency Risk', subtitle: 'Serum Folate & One-Carbon Metabolism', icon: '🍃' },
+const NUTRIENT_COLORS = {
+  iron: '#9B3B48',
+  vitamin_d: '#C49346',
+  vitamin_b12: '#6D28D9',
+  calcium: '#1D4ED8',
+  folate: '#2D6A4F',
+  magnesium: '#0F766E',
+  zinc: '#4338CA',
+  vitamin_a: '#D97706',
+  vitamin_c: '#EA580C',
+  vitamin_b6: '#0284C7',
 };
 
-/**
- * Normalizes contributors whether returned as:
- * 1. Flat top_contributors array [{ feature, display_name, impact_score, category, direction }]
- * 2. Categorized dictionary { dietary: [...], symptom: [...], demographic: [...] }
- * 3. Legacy array
- */
-function extractContributors(result) {
-  if (!result) return [];
-  
-  if (Array.isArray(result.top_contributors) && result.top_contributors.length > 0) {
-    return result.top_contributors;
+function NutrientIcon({ nutrientKey }) {
+  const color = NUTRIENT_COLORS[nutrientKey] || '#2D6A4F';
+  if (nutrientKey === 'iron') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+      </svg>
+    );
   }
-  
-  if (Array.isArray(result.contributors) && result.contributors.length > 0) {
-    return result.contributors;
+  if (nutrientKey === 'vitamin_d') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+      </svg>
+    );
   }
-  
-  if (result.contributors && typeof result.contributors === 'object') {
-    const list = [];
-    ['dietary', 'symptom', 'demographic'].forEach((cat) => {
-      if (Array.isArray(result.contributors[cat])) {
-        result.contributors[cat].forEach((item) => {
-          list.push({ ...item, category: item.category || cat });
-        });
-      }
-    });
-    return list.sort((a, b) => (b.impact_score ?? b.shap_value ?? 0) - (a.impact_score ?? a.shap_value ?? 0));
+  if (nutrientKey === 'calcium') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2" />
+      </svg>
+    );
   }
-  
-  return [];
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="8" />
+      <path d="M9 12h6M12 9v6" />
+    </svg>
+  );
+}
+
+function formatStamp(isoString) {
+  const dt = isoString ? new Date(isoString) : new Date();
+  return dt.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function getRiskLevelFromPct(pct) {
+  if (pct >= 60) return 'High';
+  if (pct >= 30) return 'Moderate';
+  return 'Low';
 }
 
 export default function AiInsights() {
   const [loading, setLoading] = useState(false);
-  const [predictionData, setPredictionData] = useState(null);
-  const [dataGaps, setDataGaps] = useState([]);
-  const [activeScenario, setActiveScenario] = useState('vegan_fatigue');
-  const [mode, setMode] = useState('preset'); // 'preset' | 'my_data'
   const [error, setError] = useState(null);
-  const [forceEvaluateZero, setForceEvaluateZero] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toLocaleDateString('en-CA'));
-  const [myStats, setMyStats] = useState({ profile: null, entries: 0, symptoms: 0, labs: 0, checked: false });
-  const [dateMealsCount, setDateMealsCount] = useState(0);
-  const [dateMealsLoading, setDateMealsLoading] = useState(false);
+  const [predictions, setPredictions] = useState([]);
+  const [recommendations, setRecommendations] = useState([]);
+  const [selectedNutrient, setSelectedNutrient] = useState('iron');
+  const [lastAssessedAt, setLastAssessedAt] = useState(null);
+  const [activeAssessmentId, setActiveAssessmentId] = useState(null);
 
-  // Phase 02 Recommendations State
-  const [recommendationsData, setRecommendationsData] = useState(null);
-  const [recLoading, setRecLoading] = useState(false);
-  const [recError, setRecError] = useState(null);
+  const [myStats, setMyStats] = useState({
+    profile: false,
+    entries: 0,
+    foodDays: 0,
+    symptoms: 0,
+    labs: 0,
+    latestLabDate: null,
+  });
 
-  // Sync entries for currently selected evaluation date
-  useEffect(() => {
-    async function loadDateMeals() {
-      setDateMealsLoading(true);
-      try {
-        const entries = await getFoodEntriesByDate(selectedDate);
-        setDateMealsCount(Array.isArray(entries) ? entries.length : 0);
-      } catch {
-        setDateMealsCount(0);
-      } finally {
-        setDateMealsLoading(false);
+  const [assessmentHistory, setAssessmentHistory] = useState([]);
+
+  async function refreshHistory() {
+    try {
+      const rows = await getAssessmentHistory();
+      if (Array.isArray(rows)) {
+        setAssessmentHistory(rows);
+        return rows;
       }
+    } catch {
+      // ignore if no history yet
     }
-    loadDateMeals();
-  }, [selectedDate]);
+    return [];
+  }
 
-  // On mount, check what user data is available in database
+  // Load user's PostgreSQL data readiness + assessment history on mount
   useEffect(() => {
-    async function checkUserData() {
+    async function init() {
       try {
-        const [profRes, diaryRes, sympRes, labsRes] = await Promise.allSettled([
+        const [p, f, s, l, hist] = await Promise.allSettled([
           getHealthProfile(),
           getFoodEntries(),
           getSymptoms(),
           getLabResults(),
+          getAssessmentHistory(),
         ]);
 
+        const entriesList = f.status === 'fulfilled' && Array.isArray(f.value) ? f.value : [];
+        const uniqueDays = new Set(entriesList.map((e) => e.entry_date).filter(Boolean)).size;
+        const labsList = l.status === 'fulfilled' && Array.isArray(l.value) ? l.value : [];
+        const sortedLabs = [...labsList].sort((a, b) => (a.test_date < b.test_date ? 1 : -1));
+        const profileObj = p.status === 'fulfilled' ? p.value : null;
+
         setMyStats({
-          profile: profRes.status === 'fulfilled' ? profRes.value : null,
-          entries: diaryRes.status === 'fulfilled' && Array.isArray(diaryRes.value) ? diaryRes.value.length : 0,
-          symptoms: sympRes.status === 'fulfilled' && Array.isArray(sympRes.value) ? sympRes.value.length : 0,
-          labs: labsRes.status === 'fulfilled' && Array.isArray(labsRes.value) ? labsRes.value.length : 0,
-          checked: true,
+          profile: Boolean(profileObj && profileObj.age && profileObj.gender),
+          entries: entriesList.length,
+          foodDays: uniqueDays,
+          symptoms: s.status === 'fulfilled' && Array.isArray(s.value) ? s.value.length : 0,
+          labs: labsList.length,
+          latestLabDate: sortedLabs[0]?.test_date || null,
         });
-      } catch (err) {
-        console.warn('Could not inspect logged user data:', err);
-        setMyStats((s) => ({ ...s, checked: true }));
+
+        const historyRows = hist.status === 'fulfilled' && Array.isArray(hist.value) ? hist.value : [];
+        setAssessmentHistory(historyRows);
+
+        if (historyRows.length > 0) {
+          const latest = historyRows[0];
+          const preds = Array.isArray(latest.predictions) ? latest.predictions : [];
+          setPredictions(preds);
+          setRecommendations(Array.isArray(latest.recommendations) ? latest.recommendations : []);
+          setActiveAssessmentId(latest.id);
+          setLastAssessedAt(formatStamp(latest.created_at));
+          if (preds.length > 0) {
+            setSelectedNutrient(preds[0].nutrient);
+          }
+        }
+      } catch {
+        // leave empty readiness state
       }
     }
-    checkUserData();
+    init();
   }, []);
 
-  // Run assessment with preset scenario (Isolated Demo Mode)
-  const handleRunPreset = async (scenarioKey) => {
+  async function handleRunAssessment() {
     setLoading(true);
-    setRecLoading(true);
     setError(null);
-    setRecError(null);
-    setActiveScenario(scenarioKey);
-    setMode('preset');
     try {
-      const scenario = PRESET_SCENARIOS[scenarioKey];
-      const res = await getPredictionDemo(scenario.payload);
-      setPredictionData(res.data);
-      setDataGaps(res.data_gaps || []);
+      const res = await assessDeficiencyRisk();
+      const preds = Array.isArray(res.predictions) ? res.predictions : [];
+      setPredictions(preds);
+      setRecommendations(Array.isArray(res.recommendations) ? res.recommendations : []);
+      setActiveAssessmentId(res.assessment_id || null);
+      setLastAssessedAt(formatStamp(res.created_at));
 
-      // Phase 02: Fetch matching demo recommendations
-      try {
-        const recs = await getDemoRecommendations({
-          dietary_preference: scenario.payload.health_profile.dietary_preference,
-          risk_results: res.data,
-          max_results: 8,
-        });
-        setRecommendationsData(recs);
-      } catch (rErr) {
-        setRecError(rErr?.response?.data?.detail || rErr.message || 'Failed to compute recommendations');
+      if (res.readiness) {
+        setMyStats((prev) => ({
+          ...prev,
+          profile: Boolean(res.readiness.profile_complete),
+          entries: res.readiness.food_entries_count ?? prev.entries,
+          foodDays: res.readiness.food_diary_days ?? prev.foodDays,
+          symptoms: res.readiness.symptoms_count ?? prev.symptoms,
+          labs: res.readiness.blood_tests_count ?? prev.labs,
+          latestLabDate: res.readiness.latest_lab_date ?? prev.latestLabDate,
+        }));
       }
+
+      if (preds.length > 0) {
+        setSelectedNutrient(preds[0].nutrient);
+      }
+      await refreshHistory();
     } catch (err) {
-      setError(err?.response?.data?.detail || err.message || 'Failed to fetch predictions');
+      setError(err.response?.data?.detail || 'Unable to run deficiency risk assessment.');
     } finally {
       setLoading(false);
-      setRecLoading(false);
     }
-  };
+  }
 
-  // Run assessment with logged in user data (Derived from authenticated session & single-day isolation)
-  const handleRunMyData = async (allowZero = false) => {
-    if (myStats.entries === 0 && myStats.symptoms === 0 && !allowZero) {
-      setMode('my_data');
-      setPredictionData(null);
-      // Fetch baseline recommendations with fallback
-      setRecLoading(true);
-      try {
-        const recs = await getMyRecommendations({ target_date: selectedDate });
-        setRecommendationsData(recs);
-      } catch (rErr) {
-        setRecommendationsData(null);
-      } finally {
-        setRecLoading(false);
-      }
-      return;
-    }
-
+  async function handleSelectHistory(assessmentId) {
     setLoading(true);
-    setRecLoading(true);
     setError(null);
-    setRecError(null);
-    setMode('my_data');
     try {
-      const res = await getPredictionForMe({
-        target_date: selectedDate,
-        allow_zero_baseline: allowZero,
-      });
-      setPredictionData(res.data);
-      setDataGaps(res.data_gaps || []);
-
-      // Phase 02: Fetch user personalized recommendations
-      try {
-        const recs = await getMyRecommendations({ target_date: selectedDate });
-        setRecommendationsData(recs);
-      } catch (rErr) {
-        setRecError(rErr?.response?.data?.detail || rErr.message || 'Failed to evaluate recommendations');
+      const item = await getAssessmentById(assessmentId);
+      const preds = Array.isArray(item.predictions) ? item.predictions : [];
+      setPredictions(preds);
+      setRecommendations(Array.isArray(item.recommendations) ? item.recommendations : []);
+      setActiveAssessmentId(item.id);
+      setLastAssessedAt(formatStamp(item.created_at));
+      if (preds.length > 0) {
+        setSelectedNutrient(preds[0].nutrient);
       }
     } catch (err) {
-      setError(err?.response?.data?.detail || err.message || 'Failed to evaluate user data');
-      // If ML is offline, still try recommendations with fallback
-      try {
-        const recs = await getMyRecommendations({ target_date: selectedDate });
-        setRecommendationsData(recs);
-      } catch (rErr) {
-        // ignore
-      }
+      setError(err.response?.data?.detail || 'Could not load saved assessment.');
     } finally {
       setLoading(false);
-      setRecLoading(false);
     }
-  };
+  }
 
-  const handleRefreshRecommendations = () => {
-    if (mode === 'preset') {
-      handleRunPreset(activeScenario);
-    } else {
-      handleRunMyData(forceEvaluateZero);
-    }
-  };
+  function handleDownloadHistoryItem(item) {
+    const blob = new Blob([JSON.stringify(item, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `nutriwise-assessment-${item.id}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
-  // Load initial demo scenario explicitly labelled
-  useEffect(() => {
-    handleRunPreset('vegan_fatigue');
-  }, []);
+  const overallRisk = useMemo(() => {
+    if (predictions.length === 0) return { pct: 0, level: 'Low' };
+    const avg = Math.round(predictions.reduce((s, r) => s + (r.risk_pct || 0), 0) / predictions.length);
+    const hasHigh = predictions.some((r) => r.risk_level === 'High');
+    const level = hasHigh && avg >= 40 ? 'High' : getRiskLevelFromPct(avg);
+    return { pct: avg, level };
+  }, [predictions]);
 
-  const hasInsufficientData = myStats.checked && myStats.entries === 0 && myStats.symptoms === 0;
+  const selectedResult = useMemo(
+    () => predictions.find((p) => p.nutrient === selectedNutrient) || predictions[0] || null,
+    [predictions, selectedNutrient]
+  );
+
+  const gaugeRadius = 64;
+  const gaugeArc = Math.PI * gaugeRadius;
+  const gaugeOffset = gaugeArc - (Math.min(Math.max(overallRisk.pct, 0), 100) / 100) * gaugeArc;
 
   return (
-    <div className="page-container ai-insights-page" id="ai-insights-container">
-      {/* ── Header ── */}
-      <header className="insights-header">
-        <div className="eyebrow-label">Evidence-Based Nutritional Intelligence Engine</div>
-        <h1 className="insights-title">
-          Diagnostic <em>Deficiency Risk Architecture</em>
-        </h1>
-        <p className="insights-subtitle">
-          Calibrated against NHANES epidemiological cohorts using Gradient Boosted Decision Trees (XGBoost)
-          and TreeSHAP feature attribution. Connects dietary intake, biometrics, and physical symptoms.
-        </p>
-
-        {/* ── Telemetry Strip (Grounded in Verified Model Benchmarks) ── */}
-        <div className="telemetry-bar">
-          <div className="telemetry-pill">
-            <span className="dot active"></span>
-            <strong>Engine:</strong> XGBoost &amp; TreeSHAP Attribution
+    <div className="page-container dr-page">
+      {/* Page Header */}
+      <header className="dr-header fade-in">
+        <div className="dr-header-left">
+          <div className="dr-header-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3l1.9 4.5L18.5 9l-4.6 1.5L12 15l-1.9-4.5L5.5 9l4.6-1.5L12 3z" />
+              <path d="M5 17l.9 2.1L8 20l-2.1.9L5 23l-.9-2.1L2 20l2.1-.9L5 17z" />
+            </svg>
           </div>
-          <div className="telemetry-pill">
-            <strong>Training Grounding:</strong> 4,983 NHANES Cohort Records
-          </div>
-          <div className="telemetry-pill">
-            <strong>Non-Lab Benchmark:</strong> ROC-AUC: Iron 0.73 · B12 0.68 · D3 0.65
-          </div>
-          <div className="telemetry-pill">
-            <strong>Execution:</strong> Deterministic Local Pipeline (Zero External Data Leakage)
+          <div>
+            <h1 className="dr-title">Deficiency Risk Assessment</h1>
+            <p className="dr-subtitle">
+              Get personalized nutritional deficiency risk estimates, contributing factors, and practical recommendations.
+            </p>
           </div>
         </div>
       </header>
 
-      {/* ── Control Console ── */}
-      <div className="insights-console-card">
-        <div className="console-tabs">
-          <button
-            className={`console-tab ${mode === 'preset' ? 'active' : ''}`}
-            onClick={() => {
-              setMode('preset');
-              handleRunPreset(activeScenario);
-            }}
-          >
-            Clinical Scenarios &amp; Demonstration
-          </button>
-          <button
-            className={`console-tab ${mode === 'my_data' ? 'active' : ''}`}
-            onClick={() => {
-              setMode('my_data');
-              if (!hasInsufficientData || forceEvaluateZero) {
-                handleRunMyData(forceEvaluateZero);
-              } else {
-                setPredictionData(null);
-              }
-            }}
-          >
-            My Personal Health Data ({myStats.entries} total meals, {myStats.symptoms} symptoms)
-          </button>
-        </div>
-
-        {mode === 'preset' ? (
-          <div className="scenarios-grid">
-            {Object.entries(PRESET_SCENARIOS).map(([key, item]) => (
-              <button
-                key={key}
-                className={`scenario-btn ${activeScenario === key ? 'selected' : ''}`}
-                onClick={() => handleRunPreset(key)}
-                disabled={loading}
-              >
-                <div className="scenario-btn-header">
-                  <span className="scenario-title">{item.name}</span>
-                  {activeScenario === key && <span className="scenario-tag">Active Demo</span>}
-                </div>
-                <p className="scenario-desc">{item.desc}</p>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="my-data-console">
-            <div className="my-data-stats">
-              <div className="stat-box">
-                <span className="stat-label">Health Profile</span>
-                <span className="stat-val">{myStats.profile ? 'Personalized' : 'Default / Inferred'}</span>
-              </div>
-              <div className="stat-box">
-                <span className="stat-label">Food Diary Meals</span>
-                <span className="stat-val">{myStats.entries} total entries</span>
-              </div>
-              <div className="stat-box">
-                <span className="stat-label">Recorded Symptoms</span>
-                <span className="stat-val">{myStats.symptoms} active</span>
-              </div>
-              <div className="stat-box">
-                <span className="stat-label">Laboratory Panels</span>
-                <span className="stat-val">{myStats.labs} recorded</span>
-              </div>
-            </div>
-            <div className="eval-date-row" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '1.25rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
-              <label htmlFor="eval-date-input" style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>Evaluation Date:</label>
-              <input
-                type="date"
-                id="eval-date-input"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                style={{ padding: '0.4rem 0.8rem', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--surface-input)', color: 'var(--text-primary)' }}
-              />
-              <span className={`badge ${dateMealsCount > 0 ? 'badge-success' : 'badge-warning'}`} style={{ fontSize: '0.78rem' }}>
-                {dateMealsLoading ? 'Checking diary...' : `${dateMealsCount} meals on this date`}
-              </span>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Evaluates single-day intake (no multi-day combining)</span>
-            </div>
-
-            {dateMealsCount === 0 && !dateMealsLoading && (
-              <div style={{ fontSize: '0.82rem', color: 'var(--accent-terracotta)', background: 'var(--accent-terracotta-subtle)', padding: '0.45rem 0.75rem', borderRadius: '6px', marginBottom: '1rem' }}>
-                ℹ️ <strong>Advisory:</strong> No food diary entries logged for <strong>{selectedDate}</strong>. Risk evaluation will reflect zero-intake for this date.
-              </div>
-            )}
-
-            {!hasInsufficientData && (
-              <button
-                className="btn-primary-botanical"
-                onClick={() => handleRunMyData(false)}
-                disabled={loading}
-              >
-                {loading ? 'Evaluating Model...' : 'Re-Run Live Risk Inference'}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* ── Mode Banners (Explicit separation between Demo vs Live) ── */}
-      {mode === 'preset' && (
-        <div className="mode-banner demo">
-          <div className="mode-pill demo">DEMONSTRATION MODE</div>
-          <div className="mode-banner-text">
-            <strong>Viewing Clinical Demonstration Scenario:</strong> {PRESET_SCENARIOS[activeScenario]?.name}.
-            <span> These results are model projections generated from a simulated archetype and are <strong>NOT</strong> based on your account.</span>
-          </div>
-        </div>
-      )}
-
-      {mode === 'my_data' && predictionData && (
-        <div className="mode-banner live">
-          <div className="mode-pill live">LIVE ACCOUNT MODE</div>
-          <div className="mode-banner-text">
-            <strong>Personalized Evaluation:</strong> Generated from your actual logged records for {selectedDate}
-            <span> ({myStats.entries} meals, {myStats.symptoms} symptoms, {myStats.profile ? 'biometric profile' : 'default biometrics'}).</span>
-          </div>
-        </div>
-      )}
-
-      {/* ── Data Insufficiency Notice (Shown in Live Mode with 0 data) ── */}
-      {mode === 'my_data' && hasInsufficientData && !predictionData && (
-        <div className="insufficient-data-card">
-          <div className="notice-icon">📋</div>
-          <h3 className="notice-title">Insufficient Logged Data for Assessment</h3>
-          <p className="notice-description">
-            You currently have <strong>0 logged meals</strong> in your Food Diary and <strong>0 recorded symptoms</strong>.
-            The ML model evaluates nutritional deficiency risks primarily through daily micronutrient intake totals and symptom patterns.
-            Running the model without your data would produce uncalibrated estimates based solely on zero-intake assumptions.
-          </p>
-          <div className="guidance-steps">
-            <Link to="/food-diary" className="btn-guidance">1. Log Meals in Food Diary</Link>
-            <Link to="/symptoms" className="btn-guidance">2. Record Current Symptoms</Link>
-            <Link to="/health-profile" className="btn-guidance">3. Review Health Profile</Link>
-          </div>
-          <div className="fallback-action">
-            <span>Want to test the model baseline anyway? </span>
-            <button
-              className="btn-link-action"
-              onClick={() => {
-                setForceEvaluateZero(true);
-                handleRunMyData(true);
-              }}
-              disabled={loading}
-            >
-              Evaluate with 0-intake baseline assumptions →
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ── Status / Error ── */}
       {error && (
-        <div className="alert-banner error">
-          <span className="alert-icon">⚠️</span>
-          <div>
-            <strong>Prediction Engine Alert:</strong> {error}
-          </div>
+        <div className="dr-error-banner fade-in">
+          <span>!</span>
+          <span>{error}</span>
         </div>
       )}
 
-      {/* ── Data Gaps & Clinical Disclaimer ── */}
-      {predictionData && dataGaps.length > 0 && (
-        <div className="alert-banner warning">
-          <span className="alert-icon">ℹ️</span>
-          <div>
-            <strong>Data Integration Notes &amp; Micronutrient Coverage:</strong>
-            <ul className="gap-list">
-              {dataGaps.map((gap, i) => (
-                <li key={i}>{gap}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
+      {/* 3-Column Deficiency Risk Assessment Workspace */}
+      <div className="dr-workspace">
+        {/* Left Column: Your Data for Assessment */}
+        <aside className="glass-card dr-card dr-data-card fade-in">
+          <h2 className="dr-card-title">Your Data for Assessment</h2>
 
-      {/* ── Prediction Cards ── */}
-      {loading && !predictionData && (
-        <div className="loading-state">
-          <div className="spinner"></div>
-          <p>Computing TreeSHAP Shapley attributions &amp; risk posteriors...</p>
-        </div>
-      )}
-
-      {predictionData && (
-        <div className="deficiency-results-grid">
-          {Object.entries(predictionData).map(([defKey, result]) => {
-            const meta = DEFICIENCY_TITLES[defKey] || { title: defKey, subtitle: '', icon: '🔬' };
-            const isInsufficient = result.status === 'insufficient_data';
-            const probPercent = Math.round((result.risk_probability || 0) * 100);
-            const levelClass = isInsufficient ? 'insufficient' : (result.risk_level || 'Low').toLowerCase();
-            const contributors = extractContributors(result);
-
-            return (
-              <div className={`deficiency-card ${levelClass}`} key={defKey} id={`card-${defKey}`}>
-                <div className="card-top">
-                  <div className="card-title-group">
-                    <span className="card-icon">{meta.icon}</span>
-                    <div>
-                      <h3 className="card-title">{meta.title}</h3>
-                      <div className="card-subtitle">{meta.subtitle}</div>
-                    </div>
+          <div className="dr-source-list">
+            <Link to="/health-profile" className="dr-source-item">
+              <div className="dr-source-left">
+                <span className="dr-source-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </span>
+                <div>
+                  <div className="dr-source-name">Health Profile</div>
+                  <div className="dr-source-meta">
+                    {myStats.profile ? 'Age, gender, height, weight ready' : 'Add biometrics & lifestyle'}
                   </div>
-                  <div className="badge-group">
-                    <span className={`risk-badge badge-${levelClass}`}>
-                      {isInsufficient ? 'Insufficient Data' : `${result.risk_level} Risk`}
-                    </span>
-                    <span className={`card-mode-pill ${mode === 'preset' ? 'demo' : 'live'}`}>
-                      {mode === 'preset' ? 'Demo Projection' : 'Personalized'}
-                    </span>
-                  </div>
-                </div>
-
-                {isInsufficient ? (
-                  <div style={{ padding: '0.85rem', background: 'rgba(0,0,0,0.03)', borderRadius: '8px', border: '1px solid var(--border-subtle)', marginTop: '0.5rem' }}>
-                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                      ℹ️ {result.message}
-                    </p>
-                    <div style={{ marginTop: '0.6rem' }}>
-                      <Link to="/food-diary" style={{ fontSize: '0.82rem', color: 'var(--accent-botanical)', textDecoration: 'underline', fontWeight: 600 }}>
-                        Log meals in Food Diary for {selectedDate} →
-                      </Link>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    {/* Meter Bar */}
-                    <div className="meter-container">
-                      <div className="meter-header">
-                        <span className="meter-label">Model Probability</span>
-                        <span className="meter-val">{probPercent}%</span>
-                      </div>
-                      <div className="meter-track">
-                        <div
-                          className={`meter-fill fill-${levelClass}`}
-                          style={{ width: `${Math.max(5, probPercent)}%` }}
-                        ></div>
-                      </div>
-                      <div className="meter-scale">
-                        <span>0% (Optimal)</span>
-                        <span>30% Threshold</span>
-                        <span>60% Alert</span>
-                        <span>100%</span>
-                      </div>
-                    </div>
-
-                {/* Contributing Factors (SHAP Explanations) */}
-                <div className="contributors-section">
-                  <div className="contributors-title">Attribution &amp; Contributing Factors:</div>
-                  {contributors.length > 0 ? (
-                    <div className="contributors-list">
-                      {contributors.map((c, idx) => {
-                        const score = c.impact_score ?? c.shap_value ?? 0;
-                        const label = c.display_name || c.description || c.feature;
-                        const cat = c.category || 'factor';
-                        return (
-                          <div className="contributor-item" key={idx}>
-                            <div className="contrib-left">
-                              <span className={`contrib-cat-pill cat-${cat}`}>
-                                {cat}
-                              </span>
-                              <span className="contrib-desc">{label}</span>
-                            </div>
-                            <span className={`contrib-impact impact-${c.direction || 'increases_risk'}`}>
-                              +{Math.abs(score).toFixed(2)} SHAP
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="no-contributors">
-                      No reliable explanation available (no risk-increasing factors above threshold detected for this profile).
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-
-                {/* Disclaimer */}
-                <div className="card-disclaimer">
-                  {result.disclaimer}
                 </div>
               </div>
-            );
-          })}
-        </div>
-      )}
+              <span className={`dr-check-circle ${myStats.profile ? 'dr-check-circle--done' : ''}`} aria-hidden="true">
+                ✓
+              </span>
+            </Link>
 
-      {/* ── Phase 02 Recommendation Engine ── */}
-      <RecommendationsSection
-        data={recommendationsData}
-        loading={recLoading}
-        error={recError}
-        onRefresh={handleRefreshRecommendations}
-      />
+            <Link to="/food-diary" className="dr-source-item">
+              <div className="dr-source-left">
+                <span className="dr-source-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                    <path d="M7 2v20" />
+                    <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                  </svg>
+                </span>
+                <div>
+                  <div className="dr-source-name">Food Diary</div>
+                  <div className="dr-source-meta">
+                    {myStats.entries > 0 ? `${myStats.entries} meals (${myStats.foodDays}d)` : 'No meals logged yet'}
+                  </div>
+                </div>
+              </div>
+              <span className={`dr-check-circle ${myStats.entries > 0 ? 'dr-check-circle--done' : ''}`} aria-hidden="true">
+                ✓
+              </span>
+            </Link>
 
-      {/* ── Clinical Notice Footer ── */}
-      <footer className="clinical-notice-card">
-        <h4>Medical &amp; Algorithmic Disclaimer</h4>
-        <p>
-          NutriWise deficiency risk estimates are derived from synthetic epidemiological models trained on NHANES-calibrated distributions.
-          These probabilistic outputs are intended strictly for educational, informational, and dietary reflection purposes.
-          They do NOT constitute medical diagnoses, clinical determinations, or individualized treatment protocols.
-          Always confirm biomarker status through accredited clinical laboratory assays and consult a licensed physician or registered dietitian.
-        </p>
-      </footer>
+            <Link to="/symptoms" className="dr-source-item">
+              <div className="dr-source-left">
+                <span className="dr-source-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 11l3 3L22 4" />
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                  </svg>
+                </span>
+                <div>
+                  <div className="dr-source-name">Symptoms</div>
+                  <div className="dr-source-meta">
+                    {myStats.symptoms > 0 ? `${myStats.symptoms} symptoms recorded` : 'No symptoms recorded'}
+                  </div>
+                </div>
+              </div>
+              <span className={`dr-check-circle ${myStats.symptoms > 0 ? 'dr-check-circle--done' : ''}`} aria-hidden="true">
+                ✓
+              </span>
+            </Link>
+
+            <Link to="/blood-tests" className="dr-source-item">
+              <div className="dr-source-left">
+                <span className="dr-source-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2" />
+                    <path d="M8.5 2h7" />
+                  </svg>
+                </span>
+                <div>
+                  <div className="dr-source-name">
+                    Blood Tests <span className="dr-optional-tag">(Optional)</span>
+                  </div>
+                  <div className="dr-source-meta">
+                    {myStats.latestLabDate ? `${myStats.labs} results • ${myStats.latestLabDate}` : 'Optional lab biomarkers'}
+                  </div>
+                </div>
+              </div>
+              <span className={`dr-check-circle ${myStats.labs > 0 ? 'dr-check-circle--done' : ''}`} aria-hidden="true">
+                ✓
+              </span>
+            </Link>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-primary dr-run-btn"
+            onClick={handleRunAssessment}
+            disabled={loading}
+          >
+            {loading ? 'Running Assessment…' : 'Run Assessment'}
+          </button>
+
+          <div className="dr-last-run">
+            {lastAssessedAt ? `Last assessment: ${lastAssessedAt}` : 'Click Run Assessment to evaluate'}
+          </div>
+        </aside>
+
+        {/* Center Column: Overall Risk + Deficiency Risk by Nutrient */}
+        <main className="dr-center-col fade-in fade-in-delay-1">
+          {/* Top Overall Risk Card */}
+          <section className="glass-card dr-card">
+            <h2 className="dr-card-title">Nutritional Deficiency Risk Assessment</h2>
+            <div className="dr-overall-body">
+              <div className="dr-gauge-wrap">
+                <svg className="dr-gauge-svg" width="160" height="96" viewBox="0 0 160 96">
+                  <defs>
+                    <linearGradient id="drGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#4CAF50" />
+                      <stop offset="50%" stopColor="#E5A93B" />
+                      <stop offset="100%" stopColor="#D94E41" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M 16 82 A 64 64 0 0 1 144 82"
+                    fill="none"
+                    stroke="#E5ECE7"
+                    strokeWidth="12"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M 16 82 A 64 64 0 0 1 144 82"
+                    fill="none"
+                    stroke="url(#drGaugeGrad)"
+                    strokeWidth="12"
+                    strokeLinecap="round"
+                    strokeDasharray={gaugeArc}
+                    strokeDashoffset={gaugeOffset}
+                  />
+                </svg>
+                <div className="dr-gauge-center">
+                  <div className="dr-gauge-label">Overall Risk</div>
+                  <span className={`dr-risk-pill dr-risk-pill--${overallRisk.level.toLowerCase()}`}>
+                    {overallRisk.level}
+                  </span>
+                  <div className="dr-gauge-pct">({overallRisk.pct}%)</div>
+                </div>
+              </div>
+
+              <div className="dr-overall-callout">
+                <span className="dr-callout-icon" aria-hidden="true">i</span>
+                <p>
+                  {predictions.length === 0
+                    ? 'Click "Run Assessment" to analyze your Health Profile, Food Diary, Symptoms, and optional Blood Tests.'
+                    : overallRisk.level === 'High'
+                      ? 'Elevated nutritional deficiency risk detected. Review contributing factors and prioritize targeted meals.'
+                      : overallRisk.level === 'Moderate'
+                        ? 'You have a moderate risk of certain nutritional deficiencies. Review the details below and follow the recommendations.'
+                        : 'Your current nutritional risk profile looks balanced. Keep maintaining diverse, nutrient-dense meals.'}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Deficiency Risk by Nutrient Table */}
+          <section className="glass-card dr-card">
+            <h2 className="dr-card-title">Deficiency Risk by Nutrient</h2>
+
+            {loading && predictions.length === 0 ? (
+              <div className="dr-loading-box">Calculating nutrient risk estimates…</div>
+            ) : predictions.length === 0 ? (
+              <div className="dr-loading-box">No assessment loaded yet. Click Run Assessment to begin.</div>
+            ) : (
+              <div className="dr-table-wrap">
+                <table className="dr-nutrient-table">
+                  <thead>
+                    <tr>
+                      <th>Nutrient</th>
+                      <th>Risk Level</th>
+                      <th>Probability</th>
+                      <th>Confidence</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {predictions.map((row) => {
+                      const isSelected = (selectedResult?.nutrient || selectedNutrient) === row.nutrient;
+                      const levelSlug = (row.risk_level || 'Low').toLowerCase();
+                      const pct = Math.round(row.risk_pct ?? (row.updated_risk || 0) * 100);
+                      return (
+                        <tr
+                          key={row.nutrient}
+                          className={`dr-nutrient-row ${isSelected ? 'dr-nutrient-row--selected' : ''}`}
+                          onClick={() => setSelectedNutrient(row.nutrient)}
+                        >
+                          <td>
+                            <div className="dr-nutrient-name">
+                              <NutrientIcon nutrientKey={row.nutrient} />
+                              <span>{NUTRIENT_LABELS[row.nutrient] || row.nutrient}</span>
+                            </div>
+                            {row.blood_test_used && (
+                              <span className="dr-lab-badge" title={row.lab_evidence}>
+                                Lab Evidence
+                              </span>
+                            )}
+                          </td>
+                          <td>
+                            <span className={`dr-risk-pill dr-risk-pill--${levelSlug}`}>
+                              {row.risk_level}
+                            </span>
+                          </td>
+                          <td className="dr-prob-cell">{pct}%</td>
+                          <td>
+                            <span className="dr-conf-tag">{row.confidence_level || 'Moderate'}</span>
+                          </td>
+                          <td>
+                            <div className="dr-status-track">
+                              <div
+                                className={`dr-status-fill dr-status-fill--${levelSlug}`}
+                                style={{ width: `${Math.max(8, pct)}%` }}
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div className="dr-disclaimer-box">
+              <span className="dr-callout-icon" aria-hidden="true">i</span>
+              <span>
+                These are risk estimates, not a medical diagnosis. Please consult a healthcare professional for proper evaluation.
+              </span>
+            </div>
+          </section>
+        </main>
+
+        {/* Right Column: Stacked Cards */}
+        <aside className="dr-right-col fade-in fade-in-delay-2">
+          {/* 1. Contributing Factors */}
+          <section className="glass-card dr-card">
+            <div className="dr-panel-head">
+              <h2 className="dr-card-title" style={{ marginBottom: 0 }}>
+                Contributing Factors ({NUTRIENT_LABELS[selectedResult?.nutrient || selectedNutrient] || selectedNutrient})
+              </h2>
+            </div>
+
+            <div className="dr-factors-list">
+              {selectedResult?.blood_test_used && selectedResult?.lab_evidence && (
+                <div className="dr-factor-item dr-factor-item--lab">
+                  <span className="dr-factor-cat">lab evidence</span>
+                  <span className="dr-factor-text">{selectedResult.lab_evidence}</span>
+                </div>
+              )}
+
+              {selectedResult?.contributing_factors?.length > 0 ? (
+                selectedResult.contributing_factors.slice(0, 5).map((c, idx) => {
+                  const cat = (c.category || 'dietary').toLowerCase();
+                  const impactArrow = c.impact === 'reduces_risk' ? '↓' : '↑';
+                  return (
+                    <div key={idx} className={`dr-factor-item dr-factor-item--${cat}`}>
+                      <span className="dr-factor-cat">
+                        {cat} {impactArrow}
+                      </span>
+                      <span className="dr-factor-text">{c.description || c.feature}</span>
+                    </div>
+                  );
+                })
+              ) : (
+                <p className="dr-empty-note">
+                  Run an assessment and select any nutrient row to inspect SHAP and biomarker drivers.
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* 2. Personalized Recommendations */}
+          <section className="glass-card dr-card">
+            <h2 className="dr-card-title">Personalized Recommendations</h2>
+            {recommendations.length > 0 ? (
+              <ul className="dr-rec-list">
+                {recommendations.map((rec, idx) => (
+                  <li key={idx} className="dr-rec-item">
+                    <span className="dr-check-circle dr-check-circle--done dr-check-circle--sm" aria-hidden="true">✓</span>
+                    <div>
+                      <div className="dr-rec-title">
+                        {rec.title} ({NUTRIENT_LABELS[rec.nutrient] || rec.nutrient} • {rec.risk_pct}%)
+                      </div>
+                      {Array.isArray(rec.suggested_foods) && rec.suggested_foods.length > 0 && (
+                        <div className="dr-rec-detail">
+                          <strong>Foods:</strong> {rec.suggested_foods.slice(0, 4).join(', ')}
+                        </div>
+                      )}
+                      {rec.absorption_tip && <div className="dr-rec-detail">{rec.absorption_tip}</div>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="dr-empty-note">
+                Tailored food and absorption recommendations will appear here after running an assessment.
+              </p>
+            )}
+          </section>
+
+          {/* 3. Previous Assessments */}
+          <section className="glass-card dr-card">
+            <div className="dr-panel-head">
+              <h2 className="dr-card-title" style={{ marginBottom: 0 }}>Previous Assessments</h2>
+            </div>
+
+            {assessmentHistory.length === 0 ? (
+              <p className="dr-empty-note">Run an assessment to save a snapshot in PostgreSQL.</p>
+            ) : (
+              <div className="dr-history-list">
+                {assessmentHistory.slice(0, 5).map((item) => {
+                  const isCurrent = activeAssessmentId === item.id;
+                  const level = item.top_risk_level || 'Low';
+                  return (
+                    <div
+                      key={item.id}
+                      className={`dr-history-row ${isCurrent ? 'dr-history-row--active' : ''}`}
+                    >
+                      <span className="dr-history-date">{formatStamp(item.created_at)}</span>
+                      <span className={`dr-risk-pill dr-risk-pill--${level.toLowerCase()}`}>
+                        {level}
+                      </span>
+                      <div className="dr-history-actions">
+                        <button
+                          type="button"
+                          className="dr-icon-btn"
+                          title="Load saved assessment"
+                          aria-label={`Load assessment ${item.id}`}
+                          onClick={() => handleSelectHistory(item.id)}
+                        >
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          className="dr-icon-btn"
+                          title="Download JSON report"
+                          aria-label={`Download assessment ${item.id}`}
+                          onClick={() => handleDownloadHistoryItem(item)}
+                        >
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }
