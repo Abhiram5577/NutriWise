@@ -7,10 +7,10 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Query
 from app.services.recipe_service import search_recipes, get_recipe_by_id, LOCAL_RECIPES
 
-router = APIRouter(prefix="/recipes", tags=["Recipes"])
+router = APIRouter(tags=["Recipes"])
 
 
-@router.get("", response_model=List[Dict[str, Any]])
+@router.get("/recipes", response_model=List[Dict[str, Any]])
 @router.get("/api/recipes", response_model=List[Dict[str, Any]])
 async def list_recipes(
     q: Optional[str] = Query(None, description="Search term for recipes"),
@@ -23,7 +23,7 @@ async def list_recipes(
     return await search_recipes(query=query or nutrient or "healthy", target_nutrient=nutrient)
 
 
-@router.get("/{recipe_id}", response_model=Dict[str, Any])
+@router.get("/recipes/{recipe_id}", response_model=Dict[str, Any])
 @router.get("/api/recipes/{recipe_id}", response_model=Dict[str, Any])
 async def get_recipe_details(recipe_id: str):
     """Retrieve full preparation instructions and ingredient lists for a recipe."""

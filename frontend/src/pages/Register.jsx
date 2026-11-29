@@ -30,7 +30,19 @@ export default function Register() {
       return;
     }
     if (form.password.length < 8) {
-      setError('Password must be at least 8 characters.');
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (!/[A-Z]/.test(form.password)) {
+      setError('Password must contain at least one uppercase letter (A-Z).');
+      return;
+    }
+    if (!/[a-z]/.test(form.password)) {
+      setError('Password must contain at least one lowercase letter (a-z).');
+      return;
+    }
+    if (!/[0-9]/.test(form.password)) {
+      setError('Password must contain at least one number (0-9).');
       return;
     }
     if (form.password !== form.confirmPassword) {
@@ -161,6 +173,21 @@ export default function Register() {
                   autoComplete="new-password"
                 />
               </div>
+            </div>
+
+            <div className="password-criteria" id="register-password-criteria">
+              <span className={`criterion-item ${form.password.length >= 8 ? 'met' : ''}`}>
+                <span className="criterion-icon">{form.password.length >= 8 ? '✓' : '○'}</span> 8+ characters
+              </span>
+              <span className={`criterion-item ${/[A-Z]/.test(form.password) ? 'met' : ''}`}>
+                <span className="criterion-icon">{/[A-Z]/.test(form.password) ? '✓' : '○'}</span> 1 uppercase (A-Z)
+              </span>
+              <span className={`criterion-item ${/[a-z]/.test(form.password) ? 'met' : ''}`}>
+                <span className="criterion-icon">{/[a-z]/.test(form.password) ? '✓' : '○'}</span> 1 lowercase (a-z)
+              </span>
+              <span className={`criterion-item ${/[0-9]/.test(form.password) ? 'met' : ''}`}>
+                <span className="criterion-icon">{/[0-9]/.test(form.password) ? '✓' : '○'}</span> 1 number (0-9)
+              </span>
             </div>
           </div>
 

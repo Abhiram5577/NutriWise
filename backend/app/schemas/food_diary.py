@@ -17,7 +17,8 @@ class FoodDiaryCreate(BaseModel):
     entry_date: Optional[date] = Field(None, description="Date of the entry. Defaults to today.")
 
     # Source provenance
-    food_source: Optional[str] = Field(None, max_length=50, description="Data source, e.g. openfoodfacts, USDA, manual")
+    food_item_id: Optional[int] = Field(None, description="Optional food_items primary key for server-side nutrient scaling")
+    food_source: Optional[str] = Field(None, max_length=50, description="Data source, e.g. USDA, manual")
     food_source_id: Optional[str] = Field(None, max_length=100, description="Source-specific food ID")
     serving_unit: Optional[str] = Field(None, max_length=50, description="Serving unit label")
 
@@ -58,6 +59,7 @@ class FoodDiaryUpdate(BaseModel):
     notes: Optional[str] = Field(None, max_length=500)
 
     # Source provenance
+    food_item_id: Optional[int] = Field(None, description="Optional food_items primary key for server-side nutrient scaling")
     food_source: Optional[str] = Field(None, max_length=50)
     food_source_id: Optional[str] = Field(None, max_length=100)
     serving_unit: Optional[str] = Field(None, max_length=50)

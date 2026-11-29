@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { getPredictionDemo, getPredictionForMe } from '../api/prediction';
 import { getMyRecommendations, getDemoRecommendations } from '../api/recommendations';
 import { getHealthProfile } from '../api/healthProfile';
-import { getFoodEntries } from '../api/foodDiary';
+import { getFoodEntries, getFoodEntriesByDate } from '../api/foodDiary';
 import { getSymptoms } from '../api/symptoms';
 import { getLabResults } from '../api/labResults';
 import RecommendationsSection from '../components/RecommendationsSection';
@@ -112,13 +112,31 @@ export default function AiInsights() {
   const [forceEvaluateZero, setForceEvaluateZero] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => new Date().toLocaleDateString('en-CA'));
   const [myStats, setMyStats] = useState({ profile: null, entries: 0, symptoms: 0, labs: 0, checked: false });
+  const [dateMealsCount, setDateMealsCount] = useState(0);
+  const [dateMealsLoading, setDateMealsLoading] = useState(false);
 
   // Phase 02 Recommendations State
   const [recommendationsData, setRecommendationsData] = useState(null);
   const [recLoading, setRecLoading] = useState(false);
   const [recError, setRecError] = useState(null);
 
-  // On mount, check what user data is available in Milestone 1 tables
+  // Sync entries for currently selected evaluation date
+  useEffect(() => {
+    async function loadDateMeals() {
+      setDateMealsLoading(true);
+      try {
+        const entries = await getFoodEntriesByDate(selectedDate);
+        setDateMealsCount(Array.isArray(entries) ? entries.length : 0);
+      } catch {
+        setDateMealsCount(0);
+      } finally {
+        setDateMealsLoading(false);
+      }
+    }
+    loadDateMeals();
+  }, [selectedDate]);
+
+  // On mount, check what user data is available in database
   useEffect(() => {
     async function checkUserData() {
       try {
@@ -249,7 +267,7 @@ export default function AiInsights() {
     <div className="page-container ai-insights-page" id="ai-insights-container">
       {/* ── Header ── */}
       <header className="insights-header">
-        <div className="eyebrow-label">Milestone 2 • Machine Intelligence Engine</div>
+        <div className="eyebrow-label">Evidence-Based Nutritional Intelligence Engine</div>
         <h1 className="insights-title">
           Diagnostic <em>Deficiency Risk Architecture</em>
         </h1>
@@ -258,20 +276,20 @@ export default function AiInsights() {
           and TreeSHAP feature attribution. Connects dietary intake, biometrics, and physical symptoms.
         </p>
 
-        {/* ── Telemetry Strip (Grounded in Day 16 & Day 20 Recorded Reports) ── */}
+        {/* ── Telemetry Strip (Grounded in Verified Model Benchmarks) ── */}
         <div className="telemetry-bar">
           <div className="telemetry-pill">
             <span className="dot active"></span>
-            <strong>Engine:</strong> Local XGBoost &amp; TreeSHAP (Offline ML)
+            <strong>Engine:</strong> XGBoost &amp; TreeSHAP Attribution
           </div>
           <div className="telemetry-pill">
-            <strong>Training Cohort:</strong> 4,983 Cleaned NHANES Records
+            <strong>Training Grounding:</strong> 4,983 NHANES Cohort Records
           </div>
           <div className="telemetry-pill">
-            <strong>Recorded Non-Lab Benchmark:</strong> ROC-AUC: Iron 0.73 · B12 0.68 · D3 0.65
+            <strong>Non-Lab Benchmark:</strong> ROC-AUC: Iron 0.73 · B12 0.68 · D3 0.65
           </div>
           <div className="telemetry-pill">
-            <strong>Execution:</strong> Local CPU Pipeline (No External AI APIs)
+            <strong>Execution:</strong> Deterministic Local Pipeline (Zero External Data Leakage)
           </div>
         </div>
       </header>
@@ -299,7 +317,7 @@ export default function AiInsights() {
               }
             }}
           >
-            My Logged Milestone 1 Data ({myStats.entries} meals, {myStats.symptoms} symptoms)
+            My Personal Health Data ({myStats.entries} total meals, {myStats.symptoms} symptoms)
           </button>
         </div>
 
@@ -329,7 +347,7 @@ export default function AiInsights() {
               </div>
               <div className="stat-box">
                 <span className="stat-label">Food Diary Meals</span>
-                <span className="stat-val">{myStats.entries} entries</span>
+                <span className="stat-val">{myStats.entries} total entries</span>
               </div>
               <div className="stat-box">
                 <span className="stat-label">Recorded Symptoms</span>
@@ -340,7 +358,7 @@ export default function AiInsights() {
                 <span className="stat-val">{myStats.labs} recorded</span>
               </div>
             </div>
-            <div className="eval-date-row" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '1.25rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+            <div className="eval-date-row" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '1.25rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
               <label htmlFor="eval-date-input" style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>Evaluation Date:</label>
               <input
                 type="date"
@@ -349,8 +367,18 @@ export default function AiInsights() {
                 onChange={(e) => setSelectedDate(e.target.value)}
                 style={{ padding: '0.4rem 0.8rem', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--surface-input)', color: 'var(--text-primary)' }}
               />
+              <span className={`badge ${dateMealsCount > 0 ? 'badge-success' : 'badge-warning'}`} style={{ fontSize: '0.78rem' }}>
+                {dateMealsLoading ? 'Checking diary...' : `${dateMealsCount} meals on this date`}
+              </span>
               <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Evaluates single-day intake (no multi-day combining)</span>
             </div>
+
+            {dateMealsCount === 0 && !dateMealsLoading && (
+              <div style={{ fontSize: '0.82rem', color: 'var(--accent-terracotta)', background: 'var(--accent-terracotta-subtle)', padding: '0.45rem 0.75rem', borderRadius: '6px', marginBottom: '1rem' }}>
+                ℹ️ <strong>Advisory:</strong> No food diary entries logged for <strong>{selectedDate}</strong>. Risk evaluation will reflect zero-intake for this date.
+              </div>
+            )}
+
             {!hasInsufficientData && (
               <button
                 className="btn-primary-botanical"

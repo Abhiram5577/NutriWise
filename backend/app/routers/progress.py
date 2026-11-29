@@ -13,10 +13,10 @@ from app.models.user import User
 from app.auth import get_current_user
 from app.services.progress_service import compute_longitudinal_progress
 
-router = APIRouter(prefix="/progress", tags=["Longitudinal Progress"])
+router = APIRouter(tags=["Longitudinal Progress"])
 
 
-@router.get("/me", response_model=Dict[str, Any])
+@router.get("/progress/me", response_model=Dict[str, Any])
 @router.get("/api/progress/me", response_model=Dict[str, Any])
 def get_user_progress(
     as_of: Optional[date] = Query(None, description="End date for calculation window"),

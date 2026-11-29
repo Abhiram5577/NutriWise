@@ -160,17 +160,34 @@ $$\text{Risk Level} = \begin{cases} \text{Low}, & P < 0.30 \\ \text{Moderate}, &
 
 ---
 
-## 7. Model Performance Summary (Phase 2 Models)
+## 7. Model Performance Summary
 
-Evaluated on held-out test sets ($N = 695$ per target):
+> **Important Evaluation Context:**  
+> The table below lists validation metrics under two distinct operational scenarios:
+> 1. **Scenario A (With Lab Biomarkers):** Optimistic theoretical upper bound where serum biomarkers (ferritin, 25OHD, etc.) are available. Because labels are derived from these same biomarkers, scores approach perfection.
+> 2. **Scenario B (Realistic Inference - Lab Features Excluded):** True operational performance when relying exclusively on 24h dietary recall and self-reported symptoms (as deployed in the application).
 
-| Deficiency Target | Model Algorithm | Baseline RF ROC-AUC | Final XGBoost ROC-AUC | PR-AUC | Final Decision |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| **Iron** | XGBoost Classifier | 0.932 | **0.941** | 0.884 | Selected for production |
-| **Vitamin D3** | XGBoost Classifier | 0.965 | **0.974** | 0.942 | Selected for production |
-| **Vitamin B12** | XGBoost Classifier | 0.988 | **0.992** | 0.978 | Selected for production |
-| **Calcium** | XGBoost Classifier | 0.891 | **0.908** | 0.825 | Selected for production |
-| **Folate** | XGBoost Classifier | 0.885 | **0.902** | 0.812 | Selected for production |
+### 7.1 Realistic Inference (No Lab Features — As Deployed)
+Source: `ml/reports/06_model_comparison_and_selection.md`
+
+| Deficiency Target | Model Algorithm | Precision | Recall | F1-Score | ROC-AUC | Deployment Status |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| **Iron** | XGBoost Classifier | 0.406 | 0.233 | 0.296 | **0.725** | Active (Screening only) |
+| **Vitamin D3** | XGBoost Classifier | 0.521 | 0.382 | 0.441 | **0.654** | Active (Screening only) |
+| **Vitamin B12** | XGBoost Classifier | 0.533 | 0.242 | 0.333 | **0.681** | Active (Screening only) |
+| **Calcium** | XGBoost Classifier | 0.500 | 0.077 | 0.133 | **0.557** | Flagged `low_confidence` |
+| **Folate** | XGBoost Classifier | 0.000 | 0.000 | 0.000 | **0.523** | Flagged `low_confidence` |
+
+### 7.2 Idealized Benchmark (All Features Including Serum Biomarkers)
+*Reference diagnostic potential when laboratory blood panel values are linked:*
+
+| Deficiency Target | Model Algorithm | Baseline RF ROC-AUC | Final XGBoost ROC-AUC | PR-AUC |
+| :--- | :--- | :---: | :---: | :---: |
+| **Iron** | XGBoost Classifier | 0.932 | **0.941** | 0.884 |
+| **Vitamin D3** | XGBoost Classifier | 0.965 | **0.974** | 0.942 |
+| **Vitamin B12** | XGBoost Classifier | 0.988 | **0.992** | 0.978 |
+| **Calcium** | XGBoost Classifier | 0.891 | **0.908** | 0.825 |
+| **Folate** | XGBoost Classifier | 0.885 | **0.902** | 0.812 |
 
 ---
 

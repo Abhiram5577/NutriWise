@@ -15,6 +15,11 @@ export async function getFoodEntriesByDate(dateStr) {
   return response.data;
 }
 
+export async function getDailyNutritionSummary(dateStr) {
+  const response = await apiClient.get(`/api/food-diary/summary/${dateStr}`);
+  return response.data;
+}
+
 export async function getFoodEntry(id) {
   const response = await apiClient.get(`/api/food-diary/${id}`);
   return response.data;

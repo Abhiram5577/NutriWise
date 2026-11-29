@@ -87,6 +87,11 @@ async def _fetch_user_risk_results(
                 "vitamin_c_mg": e.vitamin_c_mg,
                 "calcium_mg": e.calcium_mg,
                 "iron_mg": e.iron_mg,
+                # ML-004 FIX: include Vitamin D, B12, Folate so the ML model
+                # receives real diary data instead of silently treating them as unknown
+                "vitamin_d_mcg": e.vitamin_d_mcg,
+                "vitamin_b12_mcg": e.vitamin_b12_mcg,
+                "folate_mcg": e.folate_mcg,
             }
             for e in food_entries
         ],

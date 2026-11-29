@@ -1,14 +1,9 @@
-"""Authentication utilities — password hashing, JWT creation, and token verification."""
+"""Authentication utilities — password hashing, JWT creation, refresh tokens, and verification."""
 
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-try:
-    from jose import JWTError, jwt
-except ImportError:
-    import jwt
-    JWTError = jwt.PyJWTError
-
+from jose import JWTError, jwt
 import bcrypt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -39,12 +34,22 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 # ── JWT token creation ──────────────────────────────────────────────────
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
-    """Create a JWT access token with an expiration claim."""
+    """Create a short-lived JWT access token."""
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + (
         expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
-    to_encode.update({"exp": expire})
+    to_encode.update({"exp": expire, "type": "access"})
+    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
+def create_refresh_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
+    """Create a long-lived JWT refresh token."""
+    to_encode = data.copy()
+    expire = datetime.now(timezone.utc) + (
+        expires_delta or timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    )
+    to_encode.update({"exp": expire, "type": "refresh"})
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
@@ -57,7 +62,7 @@ def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> User:
-    """FastAPI dependency that extracts and validates the current user from a JWT.
+    """FastAPI dependency that extracts and validates the current user from an access JWT.
 
     Raises 401 if the token is invalid, expired, or the user doesn't exist.
     """
@@ -70,7 +75,8 @@ def get_current_user(
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         user_id_str: str = payload.get("sub")
-        if user_id_str is None:
+        token_type: str = payload.get("type", "access")
+        if user_id_str is None or token_type != "access":
             raise credentials_exception
         user_id = int(user_id_str)
         token_data = TokenData(user_id=user_id)

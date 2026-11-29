@@ -17,6 +17,12 @@
   }
 }
 
+.page-header-subtitle {
+  color: #2D3A32 !important;
+  font-size: 0.98rem;
+  font-weight: 500;
+}
+
 /* ── Loading Spinner ─────────────────────────────────────────── */
 .hp-loading-spinner {
   width: 38px;
@@ -39,30 +45,38 @@
   gap: var(--space-sm);
   padding: 0.85rem 1.25rem;
   border-radius: var(--radius-sm);
-  font-size: 0.88rem;
-  font-weight: 500;
+  font-size: 0.9rem;
+  font-weight: 600;
   margin-bottom: var(--space-lg);
+  box-shadow: 0 2px 8px rgba(18, 35, 26, 0.05);
+}
+
+.hp-msg-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .hp-message--success {
-  background: var(--accent-sage-subtle);
-  border: 1px solid rgba(90, 130, 109, 0.3);
-  color: var(--accent-botanical);
+  background: #E8F2EC;
+  border: 1px solid rgba(42, 82, 61, 0.3);
+  color: #173826;
 }
 
 .hp-message--error {
-  background: var(--accent-berry-subtle);
+  background: #FDF0F2;
   border: 1px solid rgba(155, 59, 72, 0.3);
-  color: var(--accent-berry);
+  color: #8C2937;
 }
 
 /* ── Form Card ───────────────────────────────────────────────── */
 .hp-form {
   padding: var(--space-xl) !important;
   background: var(--bg-surface) !important;
-  border: 1px solid var(--border-light) !important;
+  border: 1px solid rgba(24, 38, 31, 0.12) !important;
   border-radius: var(--radius-md) !important;
-  box-shadow: var(--shadow-sm) !important;
+  box-shadow: 0 8px 24px -6px rgba(18, 35, 26, 0.08) !important;
 }
 
 .hp-form-title {
@@ -87,22 +101,22 @@
 }
 
 .hp-section-title {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--accent-gold-dark);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #7D5618;
   text-transform: uppercase;
   letter-spacing: 0.12em;
   margin-bottom: var(--space-md);
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
 }
 
 .hp-section-title::before {
   content: '';
   display: inline-block;
-  width: 12px;
-  height: 1px;
+  width: 14px;
+  height: 2px;
   background-color: var(--accent-gold);
 }
 
@@ -124,10 +138,10 @@
 
 .hp-field label {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  color: var(--text-secondary);
-  margin-bottom: 0.35rem;
+  color: #1F2E26;
+  margin-bottom: 0.4rem;
 }
 
 .hp-field input,
@@ -135,12 +149,12 @@
 .hp-field textarea {
   width: 100%;
   padding: 0.75rem 1rem;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-light);
+  background-color: var(--bg-secondary) !important;
+  border: 1px solid var(--border-light) !important;
   border-radius: var(--radius-sm);
-  color: var(--text-primary);
+  color: var(--text-primary) !important;
   font-family: var(--font-sans);
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   outline: none;
   transition: all var(--transition-fast);
 }
@@ -152,20 +166,21 @@
 
 .hp-field input::placeholder,
 .hp-field textarea::placeholder {
-  color: var(--text-muted);
+  color: #3B4A41;
+  opacity: 1;
 }
 
 .hp-field input:focus,
 .hp-field select:focus,
 .hp-field textarea:focus {
-  border-color: var(--accent-gold);
-  background: var(--bg-surface);
+  border-color: var(--accent-gold) !important;
+  background-color: var(--bg-surface) !important;
   box-shadow: 0 0 0 3px var(--accent-gold-subtle);
 }
 
 .hp-field select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23516258'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%231F2E26'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.85rem center;
   padding-right: 2.2rem;
@@ -173,9 +188,39 @@
 
 .hp-field-hint {
   display: block;
-  font-size: 0.74rem;
-  color: var(--text-muted);
-  margin-top: 0.3rem;
+  font-size: 0.76rem;
+  color: #26332B;
+  margin-top: 0.35rem;
+  font-weight: 500;
+}
+
+/* ── Inline BMI Badge ────────────────────────────────────────── */
+.hp-bmi-inline-badge {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.95rem;
+  background: var(--bg-inset);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--border-medium);
+}
+
+.hp-bmi-inline-text {
+  font-size: 0.86rem;
+  color: #26332B;
+}
+
+.hp-bmi-inline-text strong {
+  color: var(--text-primary);
+}
+
+.hp-bmi-tag {
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-full);
 }
 
 /* ── Activity Level Selector ─────────────────────────────────── */
@@ -207,7 +252,7 @@
 .hp-activity-btn--active {
   border-color: var(--accent-botanical) !important;
   background: var(--accent-botanical) !important;
-  box-shadow: 0 2px 8px rgba(27, 53, 39, 0.15);
+  box-shadow: 0 2px 8px rgba(27, 53, 39, 0.2);
 }
 
 .hp-activity-label {
@@ -217,8 +262,9 @@
 }
 
 .hp-activity-desc {
-  font-size: 0.7rem;
-  color: var(--text-muted);
+  font-size: 0.72rem;
+  color: #38473E;
+  font-weight: 500;
 }
 
 .hp-activity-btn--active .hp-activity-label {
@@ -226,7 +272,126 @@
 }
 
 .hp-activity-btn--active .hp-activity-desc {
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* ── Chip Selectors (Goals & Allergies) ───────────────────────── */
+.hp-goals-grid,
+.hp-allergies-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.5rem;
+}
+
+.hp-chip-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  padding: 0.55rem 0.85rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-full);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1F2E26;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  text-align: left;
+}
+
+.hp-chip-btn:hover {
+  border-color: var(--accent-botanical);
+  background: var(--bg-inset);
+}
+
+.hp-chip-btn--active {
+  background: var(--accent-botanical) !important;
+  color: #FFFFFF !important;
+  border-color: var(--accent-botanical) !important;
+  box-shadow: 0 2px 6px rgba(27, 53, 39, 0.2);
+}
+
+.hp-chip-indicator {
+  font-weight: 800;
+  font-size: 0.85rem;
+  display: inline-block;
+  min-width: 12px;
+}
+
+/* ── Custom Allergy Input & Active Tags ──────────────────────── */
+.hp-custom-input-group {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.hp-custom-input-group input {
+  flex: 1;
+}
+
+.hp-add-btn {
+  padding: 0.75rem 1.25rem !important;
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  border-radius: var(--radius-sm) !important;
+  white-space: nowrap;
+}
+
+.hp-active-tags-container {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--bg-inset);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+}
+
+.hp-tags-label {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #2F3E35;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.4rem;
+}
+
+.hp-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.hp-allergy-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  background: #FFFFFF;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-botanical);
+  box-shadow: 0 1px 3px rgba(18, 35, 26, 0.05);
+}
+
+.hp-remove-tag-btn {
+  background: transparent;
+  border: none;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: #6C7D73;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  transition: color var(--transition-fast);
+}
+
+.hp-remove-tag-btn:hover {
+  color: var(--accent-berry);
 }
 
 /* ── Submit Button ───────────────────────────────────────────── */
@@ -235,6 +400,7 @@
   padding: 0.85rem;
   font-size: 0.95rem;
   margin-top: var(--space-md);
+  border-radius: var(--radius-full);
 }
 
 .hp-submit:disabled {
@@ -260,13 +426,22 @@
 }
 
 .hp-card-empty {
-  color: var(--text-muted);
+  color: #38473E;
   font-size: 0.88rem;
+  font-weight: 500;
   text-align: center;
   padding: var(--space-xl) 0;
 }
 
 /* ── BMI Card ────────────────────────────────────────────────── */
+.hp-bmi-card {
+  padding: var(--space-xl) !important;
+  background: var(--bg-surface) !important;
+  border: 1px solid rgba(24, 38, 31, 0.12) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: 0 8px 24px -6px rgba(18, 35, 26, 0.08) !important;
+}
+
 .hp-bmi-content {
   text-align: center;
   padding: var(--space-md) 0;
@@ -314,49 +489,77 @@
 .hp-bmi-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 0.68rem;
-  color: var(--text-muted);
-  font-weight: 600;
+  font-size: 0.72rem;
+  color: #2F3E35;
+  font-weight: 700;
   letter-spacing: 0.04em;
 }
 
 /* ── Summary Card ────────────────────────────────────────────── */
+.hp-summary-card {
+  padding: var(--space-xl) !important;
+  background: var(--bg-surface) !important;
+  border: 1px solid rgba(24, 38, 31, 0.12) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: 0 8px 24px -6px rgba(18, 35, 26, 0.08) !important;
+}
+
 .hp-summary-items {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.65rem;
 }
 
 .hp-summary-item {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.85rem;
   padding: 0.75rem 0.95rem;
   background: var(--bg-secondary);
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  transition: background var(--transition-fast);
+  border: 1px solid var(--border-medium);
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .hp-summary-item:hover {
   background: var(--bg-inset);
+  border-color: rgba(24, 38, 31, 0.16);
 }
 
 .hp-summary-icon {
-  font-size: 1.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: #FFFFFF;
+  color: var(--accent-botanical);
+  border: 1px solid var(--border-subtle);
   flex-shrink: 0;
+}
+
+.hp-summary-icon svg {
+  stroke: var(--accent-botanical);
+}
+
+.hp-summary-text-wrap {
+  min-width: 0;
+  flex: 1;
 }
 
 .hp-summary-label {
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: #26332B;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  font-weight: 700;
+  font-weight: 800;
+  margin-bottom: 0.1rem;
 }
 
 .hp-summary-value {
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: #12231A;
+  word-break: break-word;
 }

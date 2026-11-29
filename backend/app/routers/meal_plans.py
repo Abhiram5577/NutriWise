@@ -16,10 +16,10 @@ from app.auth import get_current_user
 from app.schemas.meal_plan import MealPlanResponse, MealPlanGenerateRequest
 from app.services.meal_planner_service import generate_7_day_plan
 
-router = APIRouter(prefix="/meal-plans", tags=["Meal Planner"])
+router = APIRouter(tags=["Meal Planner"])
 
 
-@router.get("/current", response_model=Optional[MealPlanResponse])
+@router.get("/meal-plans/current", response_model=Optional[MealPlanResponse])
 @router.get("/api/meal-plans/current", response_model=Optional[MealPlanResponse])
 def get_current_meal_plan(
     current_user: User = Depends(get_current_user),
@@ -35,7 +35,7 @@ def get_current_meal_plan(
     return plan
 
 
-@router.post("/generate", response_model=MealPlanResponse)
+@router.post("/meal-plans/generate", response_model=MealPlanResponse)
 @router.post("/api/meal-plans/generate", response_model=MealPlanResponse)
 def generate_meal_plan(
     request: Optional[MealPlanGenerateRequest] = None,

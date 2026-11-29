@@ -15,6 +15,20 @@ export async function createLabResult(data) {
   return response.data;
 }
 
+export async function batchCreateLabResults(payload) {
+  const response = await apiClient.post('/api/lab-results/batch', payload);
+  return response.data;
+}
+
+export async function parseLabReportPdf(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await apiClient.post('/api/lab-results/parse-pdf', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
+}
+
 export async function updateLabResult(id, data) {
   const response = await apiClient.put(`/api/lab-results/${id}`, data);
   return response.data;

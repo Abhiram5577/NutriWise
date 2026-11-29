@@ -1,9 +1,10 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Dashboard from './pages/Dashboard';
 import FoodDiary from './pages/FoodDiary';
 import HealthProfile from './pages/HealthProfile';
+import Onboarding from './pages/Onboarding';
 import Symptoms from './pages/Symptoms';
 import BloodTests from './pages/BloodTests';
 import AiInsights from './pages/AiInsights';
@@ -14,9 +15,10 @@ import Register from './pages/Register';
  * ProtectedRoute — redirects unauthenticated users to /login.
  */
 function ProtectedRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, hasProfile, profileLoading } = useAuth();
+  const location = useLocation();
 
-  if (loading) {
+  if (loading || (isAuthenticated && (profileLoading || hasProfile === null))) {
     return (
       <div className="page-container" style={{ textAlign: 'center', paddingTop: '4rem' }}>
         <span style={{ fontSize: '2rem' }}>⏳</span>
@@ -25,7 +27,19 @@ function ProtectedRoute({ children }) {
     );
   }
 
-  return isAuthenticated ? children : <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (hasProfile === false && location.pathname !== '/onboarding') {
+    return <Navigate to="/onboarding" replace />;
+  }
+
+  if (hasProfile === true && location.pathname === '/onboarding') {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
 }
 
 /**
@@ -47,6 +61,8 @@ function AppRoutes() {
       <Navbar />
       <Routes>
         <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
         <Route path="/food-diary" element={<ProtectedRoute><FoodDiary /></ProtectedRoute>} />
         <Route path="/health-profile" element={<ProtectedRoute><HealthProfile /></ProtectedRoute>} />
         <Route path="/symptoms" element={<ProtectedRoute><Symptoms /></ProtectedRoute>} />

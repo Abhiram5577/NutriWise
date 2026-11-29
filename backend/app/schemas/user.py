@@ -11,7 +11,20 @@ class UserCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=150, description="Full name")
     email: str = Field(..., max_length=255, description="Email address")
     username: str = Field(..., min_length=3, max_length=100, description="Username")
-    password: str = Field(..., min_length=8, max_length=128, description="Password (min 8 chars)")
+    password: str = Field(..., min_length=8, max_length=128, description="Password (min 8 chars, 1 uppercase, 1 lowercase, 1 digit)")
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_complexity(cls, v: str) -> str:
+        if len(v) < 8:
+            raise ValueError("Password must be at least 8 characters long")
+        if not re.search(r"[A-Z]", v):
+            raise ValueError("Password must contain at least one uppercase letter")
+        if not re.search(r"[a-z]", v):
+            raise ValueError("Password must contain at least one lowercase letter")
+        if not re.search(r"[0-9]", v):
+            raise ValueError("Password must contain at least one number")
+        return v
 
     @field_validator("email")
     @classmethod
@@ -61,6 +74,11 @@ class UserResponse(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str
+    refresh_token: Optional[str] = None
+
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str
 
 
 class TokenData(BaseModel):

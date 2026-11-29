@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -18,6 +18,70 @@ from app.models.symptom import Symptom
 from app.auth import get_current_user
 
 router = APIRouter(tags=["ML Predictions"])
+
+# Request schemas for strict validation across both microservice and in-process execution
+class PredictionRequestSchema(BaseModel):
+    age: int = Field(..., ge=18, le=110, description="Age in years (18-110)")
+    gender: int = Field(..., description="0=Female, 1=Male")
+    bmi: float = Field(..., ge=10, le=80, description="Body Mass Index")
+    is_pregnant: int = Field(0, description="0=No, 1=Yes")
+    is_smoker: int = Field(0, description="0=No, 1=Yes")
+    activity_level: int = Field(0, ge=0, le=4, description="0=sedentary to 4=very_active")
+    dietary_preference: int = Field(0, ge=0, le=2, description="0=omnivore, 1=vegetarian, 2=vegan")
+    dietary_iron_mg: float = Field(0.0)
+    dietary_calcium_mg: float = Field(0.0)
+    dietary_vitamin_d_mcg: float = Field(0.0)
+    dietary_vitamin_b12_mcg: float = Field(0.0)
+    dietary_folate_mcg: float = Field(0.0)
+    dietary_vitamin_c_mg: float = Field(0.0)
+    dietary_protein_g: float = Field(0.0)
+    dietary_calories_kcal: float = Field(0.0)
+    dietary_fiber_g: float = Field(0.0)
+    symptom_fatigue: int = Field(0)
+    symptom_hair_loss: int = Field(0)
+    symptom_skin_issues: int = Field(0)
+    symptom_muscle_weakness: int = Field(0)
+    symptom_mood_low: int = Field(0)
+    symptom_bone_pain: int = Field(0)
+    symptom_tingling: int = Field(0)
+    symptom_cold_intolerance: int = Field(0)
+    requested_targets: Optional[List[str]] = None
+
+class FoodDiaryItemSchema(BaseModel):
+    food_name: Optional[str] = None
+    entry_date: Optional[str] = None
+    calories: Optional[float] = None
+    protein_g: Optional[float] = None
+    carbs_g: Optional[float] = None
+    fat_g: Optional[float] = None
+    fiber_g: Optional[float] = None
+    vitamin_a_mcg: Optional[float] = None
+    vitamin_c_mg: Optional[float] = None
+    calcium_mg: Optional[float] = None
+    iron_mg: Optional[float] = None
+    vitamin_d_mcg: Optional[float] = None
+    vitamin_b12_mcg: Optional[float] = None
+    folate_mcg: Optional[float] = None
+
+class SymptomItemSchema(BaseModel):
+    symptom_name: str
+    severity: str = "moderate"
+
+class HealthProfileDataSchema(BaseModel):
+    age: Optional[int] = 30
+    gender: Optional[str] = "male"
+    height_cm: Optional[float] = None
+    weight_kg: Optional[float] = None
+    activity_level: Optional[str] = "sedentary"
+    dietary_preference: Optional[str] = "omnivore"
+
+class IntegrationRequestSchema(BaseModel):
+    health_profile: HealthProfileDataSchema
+    food_diary_entries: List[FoodDiaryItemSchema] = []
+    symptoms: List[SymptomItemSchema] = []
+    requested_targets: Optional[List[str]] = None
+    target_date: Optional[str] = None
+    allow_zero_baseline: Optional[bool] = False
 
 ML_SERVICE_URL = os.getenv("ML_SERVICE_URL", "http://127.0.0.1:8001")
 
@@ -207,18 +271,18 @@ async def predict_demo_scenario(request: Request):
 
 @router.post("/predict")
 @router.post("/api/predict")
-async def predict_direct(request: Request):
-    """Direct ML prediction endpoint using raw ML feature payload."""
-    payload = await request.json()
+async def predict_direct(body: PredictionRequestSchema):
+    """Direct ML prediction endpoint using raw ML feature payload (strictly validated)."""
+    payload = body.model_dump()
     return await forward_to_ml("predict", payload)
 
 
 @router.post("/predict/from-app")
 @router.post("/api/predict/from-app")
-async def predict_from_app(request: Request):
+async def predict_from_app(body: IntegrationRequestSchema):
     """
-    Forward application data structures directly to the ML microservice.
+    Forward application data structures directly to the ML microservice (strictly validated).
     Does not access or expose any user's database records.
     """
-    payload = await request.json()
+    payload = body.model_dump()
     return await forward_to_ml("predict/from-app", payload)

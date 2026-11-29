@@ -3,10 +3,14 @@ Meal Plan SQLAlchemy Models.
 Stores 7-day personalized meal plans and associated daily meal slots.
 """
 
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 from sqlalchemy import Column, Integer, String, Text, Date, DateTime, ForeignKey, JSON
 from sqlalchemy.orm import relationship
 from app.database import Base
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
 
 
 class MealPlan(Base):
@@ -21,7 +25,7 @@ class MealPlan(Base):
     allergies = Column(Text, nullable=True)
     status = Column(String(20), nullable=False, default="active")  # active, completed, archived
     notes = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     # Relationships
     user = relationship("User", back_populates="meal_plans")

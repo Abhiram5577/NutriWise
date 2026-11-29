@@ -1,18 +1,22 @@
 """Food diary entry model with macro and micronutrient tracking."""
 
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 
-from sqlalchemy import Column, Integer, String, Float, DateTime, Date, ForeignKey, Text
+from sqlalchemy import Column, Integer, String, Float, DateTime, Date, ForeignKey, Text, Index
 from sqlalchemy.orm import relationship
 
 from app.database import Base
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
 
 
 class FoodDiaryEntry(Base):
     __tablename__ = "food_diary_entries"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
 
     # Food info
     food_name = Column(String(255), nullable=False)
@@ -44,7 +48,12 @@ class FoodDiaryEntry(Base):
     calcium_mg = Column(Float, nullable=True)
     iron_mg = Column(Float, nullable=True)
 
-    logged_at = Column(DateTime, default=datetime.utcnow)
+    logged_at = Column(DateTime, default=utc_now)
+
+    # Composite index for rapid date-based user meal aggregation
+    __table_args__ = (
+        Index("ix_food_diary_user_date", "user_id", "entry_date"),
+    )
 
     # Relationships
     user = relationship("User", back_populates="food_diary_entries")

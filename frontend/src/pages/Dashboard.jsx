@@ -1,15 +1,59 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import HealthStatus from '../components/HealthStatus';
 import MealPlanner from '../components/MealPlanner';
 import LongitudinalTracker from '../components/LongitudinalTracker';
+import { getFoodEntriesByDate } from '../api/foodDiary';
+import { getHealthProfile } from '../api/healthProfile';
 import './Dashboard.css';
+
+function todayStr() {
+  const d = new Date();
+  return d.toLocaleDateString('en-CA');
+}
 
 /**
  * Dashboard — Editorial Wellness & Nutrition Intelligence Hub.
- * Features an asymmetric editorial hero, lifestyle compositions, biomarker stories,
- * live system telemetry, and structured feature suites.
+ * Features an asymmetric editorial hero, personalized daily nutrition snapshot,
+ * 7-day meal planner schedule, longitudinal progress tracking, and structured feature suites.
  */
 export default function Dashboard() {
+  const [todaySummary, setTodaySummary] = useState({
+    calories: 0,
+    protein: 0,
+    carbs: 0,
+    fat: 0,
+    fiber: 0,
+    mealCount: 0,
+    loading: true,
+  });
+
+  useEffect(() => {
+    async function loadTodayData() {
+      try {
+        const entries = await getFoodEntriesByDate(todayStr());
+        const totals = (entries || []).reduce(
+          (acc, e) => ({
+            calories: acc.calories + (Number(e.calories) || 0),
+            protein: acc.protein + (Number(e.protein_g) || 0),
+            carbs: acc.carbs + (Number(e.carbs_g) || 0),
+            fat: acc.fat + (Number(e.fat_g) || 0),
+            fiber: acc.fiber + (Number(e.fiber_g) || 0),
+          }),
+          { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }
+        );
+        setTodaySummary({
+          ...totals,
+          mealCount: (entries || []).length,
+          loading: false,
+        });
+      } catch (err) {
+        setTodaySummary((prev) => ({ ...prev, loading: false }));
+      }
+    }
+    loadTodayData();
+  }, []);
+
   const features = [
     {
       num: '01',
@@ -49,12 +93,12 @@ export default function Dashboard() {
     },
     {
       num: '05',
-      icon: '🔐',
-      title: 'User Auth',
-      description: 'Encrypted JWT authentication securing your personalized clinical data.',
+      icon: '🥗',
+      title: 'Meal Planner',
+      description: 'Personalized 7-day nutritional schedules calibrated to detected deficiency risks.',
       status: 'Ready',
-      path: '/login',
-      cta: 'Manage Account',
+      path: '#meal-planner-section',
+      cta: 'View Meal Schedule',
     },
     {
       num: '06',
@@ -160,42 +204,55 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* ── Section 2: Live Diagnostics & System Overview ── */}
+      {/* ── Section 2: Personalized Daily Snapshot & Service Status ── */}
       <div className="grid-2" style={{ marginBottom: 'var(--space-3xl)' }}>
-        <HealthStatus />
-
-        <div className="editorial-card fade-in fade-in-delay-2" id="quick-stats-card">
-          <div className="eyebrow-label">System Architecture</div>
+        <div className="editorial-card fade-in fade-in-delay-1" id="daily-snapshot-card">
+          <div className="eyebrow-label">Today's Nourishment</div>
           <h2 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--accent-botanical)' }}>
-            Telemetry Overview
+            Daily Nutrition Snapshot
           </h2>
           <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: 'var(--space-md)' }}>
-            Live microservices status &amp; operational metrics.
+            Summary of meals and nutrients logged for today ({todayStr()}).
           </p>
           <div className="stats-editorial-grid">
             <div className="stat-editorial-box">
-              <div className="stat-num">40+</div>
-              <div className="stat-lbl">API Routes</div>
+              <div className="stat-num">{Math.round(todaySummary.calories)}</div>
+              <div className="stat-lbl">Calories (kcal)</div>
             </div>
             <div className="stat-editorial-box">
-              <div className="stat-num">7</div>
-              <div className="stat-lbl">DB Tables</div>
+              <div className="stat-num">{Math.round(todaySummary.protein)}g</div>
+              <div className="stat-lbl">Protein</div>
             </div>
             <div className="stat-editorial-box">
-              <div className="stat-num">5</div>
-              <div className="stat-lbl">ML Targets</div>
+              <div className="stat-num">{Math.round(todaySummary.fiber)}g</div>
+              <div className="stat-lbl">Fiber</div>
             </div>
             <div className="stat-editorial-box">
-              <div className="stat-num">Live</div>
-              <div className="stat-lbl">Status</div>
+              <div className="stat-num">{todaySummary.mealCount}</div>
+              <div className="stat-lbl">Meals Logged</div>
             </div>
           </div>
+          <div style={{ marginTop: '1.25rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <Link to="/food-diary" className="btn btn-primary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}>
+              + Log Food Diary Entry
+            </Link>
+            <Link to="/ai-insights" className="btn btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}>
+              Run AI Risk Evaluation →
+            </Link>
+          </div>
         </div>
+
+        <HealthStatus />
       </div>
 
-      {/* ── Section 2.5: 7-Day Meal Planner & Longitudinal Tracker (Phase 2 Additions) ── */}
-      <MealPlanner />
-      <LongitudinalTracker />
+      {/* ── Section 2.5: 7-Day Meal Planner & Longitudinal Tracker ── */}
+      <section id="meal-planner-section" style={{ scrollMarginTop: '80px', marginBottom: 'var(--space-2xl)' }}>
+        <MealPlanner />
+      </section>
+
+      <section id="progress-section" style={{ scrollMarginTop: '80px', marginBottom: 'var(--space-3xl)' }}>
+        <LongitudinalTracker />
+      </section>
 
       {/* ── Section 3: Feature Editorial Suite ── */}
       <div className="features-section-header fade-in fade-in-delay-3">
@@ -204,41 +261,47 @@ export default function Dashboard() {
       </div>
 
       <div className="features-editorial-grid">
-        {features.map((feature, idx) => (
-          <Link
-            key={feature.title}
-            to={feature.path === '#' ? undefined : feature.path}
-            className={`feature-editorial-card fade-in fade-in-delay-${Math.min(idx + 1, 4)}`}
-            id={`feature-card-${feature.title.toLowerCase().replace(/\s+/g, '-')}`}
-          >
-            <div>
-              <div className="feature-card-top">
-                <span className="feature-index">{feature.num}</span>
-                <span
-                  className={`badge ${
-                    feature.status === 'Ready'
-                      ? 'badge-success'
-                      : feature.status === 'Coming Soon'
-                      ? 'badge-warning'
-                      : 'badge-error'
-                  }`}
-                >
-                  {feature.status}
+        {features.map((feature, idx) => {
+          const isAnchor = feature.path.startsWith('#');
+          const CardTag = isAnchor ? 'a' : Link;
+          const linkProps = isAnchor ? { href: feature.path } : { to: feature.path };
+
+          return (
+            <CardTag
+              key={feature.title}
+              {...linkProps}
+              className={`feature-editorial-card fade-in fade-in-delay-${Math.min(idx + 1, 4)}`}
+              id={`feature-card-${feature.title.toLowerCase().replace(/\s+/g, '-')}`}
+            >
+              <div>
+                <div className="feature-card-top">
+                  <span className="feature-index">{feature.num}</span>
+                  <span
+                    className={`badge ${
+                      feature.status === 'Ready'
+                        ? 'badge-success'
+                        : feature.status === 'Coming Soon'
+                        ? 'badge-warning'
+                        : 'badge-error'
+                    }`}
+                  >
+                    {feature.status}
+                  </span>
+                </div>
+                <div className="feature-card-main">
+                  <span className="feature-icon-badge">{feature.icon}</span>
+                  <h3 className="feature-title">{feature.title}</h3>
+                  <p className="feature-desc">{feature.description}</p>
+                </div>
+              </div>
+              <div className="feature-card-footer">
+                <span className="feature-action-link">
+                  {feature.cta} <span>→</span>
                 </span>
               </div>
-              <div className="feature-card-main">
-                <span className="feature-icon-badge">{feature.icon}</span>
-                <h3 className="feature-title">{feature.title}</h3>
-                <p className="feature-desc">{feature.description}</p>
-              </div>
-            </div>
-            <div className="feature-card-footer">
-              <span className="feature-action-link">
-                {feature.cta} <span>→</span>
-              </span>
-            </div>
-          </Link>
-        ))}
+            </CardTag>
+          );
+        })}
       </div>
     </div>
   );

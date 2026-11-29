@@ -5,8 +5,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import inspect, text
 
-from app.database import Base, engine, check_db_connection
+from app.database import Base, engine, check_db_connection, active_db_url
 from app.routers import (
     auth,
     food_diary,
@@ -28,7 +29,33 @@ logger = logging.getLogger("nutriwise")
 async def lifespan(app: FastAPI):
     """Application lifespan — create tables on startup if DB is available."""
     try:
+        import app.models  # noqa: F401
         Base.metadata.create_all(bind=engine)
+        # Ensure newly added HealthProfile columns exist on pre-existing tables
+        inspector = inspect(engine)
+        if "health_profiles" in inspector.get_table_names():
+            existing_cols = {c["name"] for c in inspector.get_columns("health_profiles")}
+            new_cols = {
+                "cuisine_preference": "VARCHAR(100)",
+                "smoking_status": "VARCHAR(50)",
+                "pregnancy_status": "VARCHAR(50)",
+            }
+            with engine.begin() as conn:
+                for col_name, col_type in new_cols.items():
+                    if col_name not in existing_cols:
+                        conn.execute(text(f"ALTER TABLE health_profiles ADD COLUMN {col_name} {col_type}"))
+                        logger.info("Added missing column health_profiles.%s", col_name)
+        if "lab_results" in inspector.get_table_names():
+            lab_cols = {c["name"] for c in inspector.get_columns("lab_results")}
+            new_lab_cols = {
+                "source": "VARCHAR(20) DEFAULT 'manual'",
+                "pdf_filename": "VARCHAR(255)",
+            }
+            with engine.begin() as conn:
+                for col_name, col_type in new_lab_cols.items():
+                    if col_name not in lab_cols:
+                        conn.execute(text(f"ALTER TABLE lab_results ADD COLUMN {col_name} {col_type}"))
+                        logger.info("Added missing column lab_results.%s", col_name)
         logger.info("Database tables created / verified.")
     except Exception as e:
         logger.warning("Could not connect to database on startup: %s", e)
@@ -64,9 +91,11 @@ def health_check():
 def health_check_db():
     """Database connectivity check."""
     connected = check_db_connection()
+    dialect = "SQLite" if "sqlite" in active_db_url else "PostgreSQL"
     return {
         "status": "connected" if connected else "disconnected",
-        "database": "PostgreSQL",
+        "database": dialect,
+        "is_fallback": "sqlite" in active_db_url,
     }
 
 

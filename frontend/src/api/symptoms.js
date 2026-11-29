@@ -5,6 +5,11 @@ export async function getSymptoms() {
   return response.data;
 }
 
+export async function getSymptomTrends(days = 30) {
+  const response = await apiClient.get(`/api/symptoms/trends?days=${days}`);
+  return response.data;
+}
+
 export async function getSymptomsByDate(date) {
   const response = await apiClient.get(`/api/symptoms/date/${date}`);
   return response.data;
@@ -12,6 +17,11 @@ export async function getSymptomsByDate(date) {
 
 export async function createSymptom(data) {
   const response = await apiClient.post('/api/symptoms/', data);
+  return response.data;
+}
+
+export async function batchSaveSymptoms(data) {
+  const response = await apiClient.post('/api/symptoms/batch', data);
   return response.data;
 }
 

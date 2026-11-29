@@ -11,9 +11,9 @@
 .auth-card {
   padding: var(--space-2xl) !important;
   background: var(--bg-surface) !important;
-  border: 1px solid var(--border-light) !important;
+  border: 1px solid rgba(24, 38, 31, 0.18) !important;
   border-radius: var(--radius-lg) !important;
-  box-shadow: var(--shadow-editorial) !important;
+  box-shadow: 0 16px 40px -10px rgba(18, 35, 26, 0.14), 0 4px 12px rgba(18, 35, 26, 0.06) !important;
 }
 
 .auth-header {
@@ -45,8 +45,9 @@
 }
 
 .auth-subtitle {
-  color: var(--text-secondary);
+  color: #1A2620;
   font-size: 0.92rem;
+  font-weight: 500;
 }
 
 /* ── Error Banner ────────────────────────────────────────────── */
@@ -83,18 +84,94 @@
 .auth-field input {
   width: 100%;
   padding: 0.75rem 1rem;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-light);
+  background-color: var(--bg-secondary) !important;
+  border: 1px solid var(--border-light) !important;
   border-radius: var(--radius-sm);
-  color: var(--text-primary);
+  color: var(--text-primary) !important;
   font-family: var(--font-sans);
   font-size: 0.92rem;
   outline: none;
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
   transition: all var(--transition-fast);
 }
 
 .auth-field input::placeholder {
-  color: var(--text-muted);
+  color: #2D3A32;
+  opacity: 1;
+}
+
+/* Chrome/Safari/Edge autofill override */
+.auth-field input:-webkit-autofill,
+.auth-field input:-webkit-autofill:hover,
+.auth-field input:-webkit-autofill:focus,
+.auth-field input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-secondary) inset !important;
+  -webkit-text-fill-color: var(--text-primary) !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.auth-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+}
+
+.auth-label-row label {
+  margin-bottom: 0;
+}
+
+.auth-forgot-link {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.password-input-wrapper {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: transparent;
+}
+
+.password-input-wrapper input {
+  width: 100% !important;
+  padding-right: 2.75rem !important;
+  background-color: var(--bg-secondary) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-light) !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  padding: 0.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  cursor: pointer;
+  border-radius: var(--radius-xs);
+  transition: color var(--transition-fast), opacity var(--transition-fast);
+  opacity: 0.85;
+}
+
+.password-toggle-btn:hover {
+  color: var(--accent-botanical);
+  opacity: 1;
+}
+
+.password-toggle-btn svg {
+  display: block;
+  stroke: currentColor;
 }
 
 .auth-field input:focus {
@@ -130,11 +207,48 @@
   cursor: not-allowed;
 }
 
+/* ── Password Criteria Checklist ────────────────────────────── */
+.password-criteria {
+  margin-top: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--bg-inset);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem 0.5rem;
+  font-size: 0.76rem;
+}
+
+@media (max-width: 480px) {
+  .password-criteria {
+    grid-template-columns: 1fr;
+  }
+}
+
+.criterion-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-muted);
+  transition: color var(--transition-fast);
+}
+
+.criterion-item.met {
+  color: var(--accent-botanical);
+  font-weight: 600;
+}
+
+.criterion-icon {
+  font-size: 0.8rem;
+}
+
 /* ── Footer Link ─────────────────────────────────────────────── */
 .auth-footer {
   text-align: center;
-  color: var(--text-muted);
+  color: #26332B;
   font-size: 0.88rem;
+  font-weight: 500;
 }
 
 .auth-link {

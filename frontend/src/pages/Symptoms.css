@@ -1,7 +1,41 @@
 /* ═══════════════════════════════════════════════════════════════
-   NutriWise — Symptoms & Health Log Editorial Styles
-   Warm ivory surfaces, serene questionnaire, subtle severity chips
+   NutriWise — Symptoms Questionnaire, History & Trends
+   Two-column editorial layout matching NutriWise's warm ivory theme
    ═══════════════════════════════════════════════════════════════ */
+
+.symp-page {
+  max-width: 1320px;
+  padding-bottom: var(--space-3xl);
+}
+
+.symp-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+@media (max-width: 1060px) {
+  .symp-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+.symp-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+.symp-card-panel {
+  padding: var(--space-xl) !important;
+  background: var(--bg-surface) !important;
+  border: 1px solid rgba(24, 38, 31, 0.12) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: 0 8px 24px -6px rgba(18, 35, 26, 0.07) !important;
+  min-width: 0;
+}
 
 /* ── Message Banners ─────────────────────────────────────────── */
 .symp-message {
@@ -11,20 +45,20 @@
   padding: 0.85rem 1.25rem;
   border-radius: var(--radius-sm);
   font-size: 0.88rem;
-  font-weight: 500;
+  font-weight: 600;
   margin-bottom: var(--space-lg);
 }
 
 .symp-message--success {
-  background: var(--accent-sage-subtle);
-  border: 1px solid rgba(90, 130, 109, 0.3);
-  color: var(--accent-botanical);
+  background: #E8F2EC;
+  border: 1px solid rgba(42, 82, 61, 0.3);
+  color: #173826;
 }
 
 .symp-message--error {
-  background: var(--accent-berry-subtle);
+  background: #FDF0F2;
   border: 1px solid rgba(155, 59, 72, 0.3);
-  color: var(--accent-berry);
+  color: #8C2937;
 }
 
 .symp-message-close {
@@ -35,310 +69,521 @@
   cursor: pointer;
   font-size: 1.1rem;
   padding: 0 0.25rem;
-  opacity: 0.6;
-  transition: opacity var(--transition-fast);
+  opacity: 0.7;
 }
 
-.symp-message-close:hover {
-  opacity: 1;
-}
-
-/* ── Loading Spinner ─────────────────────────────────────────── */
 .symp-loading-spinner {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border: 3px solid var(--border-light);
   border-top-color: var(--accent-botanical);
   border-radius: 50%;
   animation: symp-spin 0.8s linear infinite;
-  margin: var(--space-2xl) auto;
+  margin: 0 auto;
 }
 
 @keyframes symp-spin {
   to { transform: rotate(360deg); }
 }
 
-/* ── Empty State ─────────────────────────────────────────────── */
-.symp-empty {
-  text-align: center;
-  padding: var(--space-3xl) var(--space-lg);
-  background: var(--bg-surface);
-  border: 1px dashed var(--border-medium);
-  border-radius: var(--radius-md);
-}
-
-.symp-empty-icon {
-  font-size: 3rem;
-  margin-bottom: var(--space-md);
-  opacity: 0.85;
-}
-
-.symp-empty h3 {
-  font-family: var(--font-serif);
-  font-size: 1.35rem;
-  color: var(--accent-botanical);
-  margin-bottom: var(--space-xs);
-}
-
-.symp-empty p {
-  color: var(--text-secondary);
-}
-
-/* ── Questionnaire Card (Top Showcase) ───────────────────────── */
-.symp-questionnaire-card {
-  margin-bottom: var(--space-2xl);
-  padding: var(--space-xl) !important;
-  background: var(--bg-secondary) !important;
-  border: 1px solid var(--border-light) !important;
-  border-radius: var(--radius-lg) !important;
-  box-shadow: var(--shadow-sm);
-}
-
-.symp-q-header {
+/* ── Questionnaire Header & Date Row ─────────────────────────── */
+.symp-q-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
   margin-bottom: var(--space-lg);
 }
 
-.symp-q-header h2 {
-  font-size: 1.45rem;
+.symp-q-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  max-width: 480px;
+}
+
+.symp-bell-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  background: #E8F2EC;
   color: var(--accent-botanical);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.symp-q-heading {
+  font-family: var(--font-serif);
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--accent-botanical);
+  line-height: 1.15;
   margin-bottom: 0.25rem;
 }
 
-.symp-q-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-md);
+.symp-q-sub {
+  color: #2D3A32;
+  font-size: 0.9rem;
+  line-height: 1.45;
 }
 
-.symp-q-item {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  padding: var(--space-md);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  transition: all var(--transition-fast);
-  box-shadow: var(--shadow-sm);
+.symp-custom-btn {
+  padding: 0.55rem 1rem !important;
+  font-size: 0.82rem !important;
+  border-radius: var(--radius-full) !important;
+  white-space: nowrap;
 }
 
-.symp-q-item:hover {
-  border-color: var(--accent-botanical);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.symp-q-item--logged {
-  border-color: rgba(90, 130, 109, 0.4);
-  background: var(--accent-sage-subtle);
-}
-
-.symp-q-item-top {
+.symp-date-row {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  margin-bottom: 0.4rem;
+  gap: 0.85rem;
+  margin-bottom: var(--space-lg);
 }
 
-.symp-q-icon {
-  font-size: 1.35rem;
-}
-
-.symp-q-info {
-  display: flex;
-  flex-direction: column;
-}
-
-.symp-q-category {
-  font-size: 0.72rem;
+.symp-date-label {
+  font-size: 0.88rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--accent-gold-dark);
+  color: #1F2E26;
 }
 
-.symp-q-desc {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  margin-bottom: 0.85rem;
-  line-height: 1.45;
-  flex-grow: 1;
+.symp-date-wrap {
+  position: relative;
+  display: inline-block;
 }
 
-.symp-q-btn {
-  width: 100%;
-  padding: 0.45rem 0.75rem !important;
-  font-size: 0.78rem !important;
+.symp-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 1rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-full);
+  color: var(--accent-botanical);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
   font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  white-space: nowrap;
 }
 
-/* ── Logged Symptoms List ────────────────────────────────────── */
-.symp-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--space-lg);
+.symp-date-input-anchor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+  padding: 0;
 }
 
-.symp-card {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-xl) !important;
-  background: var(--bg-surface) !important;
-  border: 1px solid var(--border-light) !important;
-  border-radius: var(--radius-md) !important;
-  box-shadow: var(--shadow-sm) !important;
-  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+.symp-readonly-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #38473E;
+  background: var(--bg-inset);
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-full);
 }
 
-.symp-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-  border-color: rgba(24, 38, 31, 0.16);
-}
-
-.symp-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+/* ── 2-Column Chip + Segmented Severity Grid ─────────────────── */
+.symp-list-heading {
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
   margin-bottom: var(--space-md);
 }
 
-.symp-card-title {
+.symp-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 600px) {
+  .symp-chip-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.symp-chip-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 0.85rem;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.symp-chip-card--active {
+  background: #F4F9F5;
+  border-color: var(--accent-botanical);
+}
+
+.symp-chip-card--disabled {
+  opacity: 0.75;
+}
+
+.symp-chip-toggle {
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 1.15rem;
+  gap: 0.6rem;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-sans);
+}
+
+.symp-chip-toggle:disabled {
+  cursor: not-allowed;
+}
+
+.symp-q-row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-secondary);
+  flex-shrink: 0;
+}
+
+.symp-chip-name {
+  flex: 1;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.symp-chip-state {
+  font-size: 0.88rem;
+  font-weight: 800;
   color: var(--accent-botanical);
 }
 
-.symp-icon {
-  font-size: 1.25rem;
-}
-
-.symp-card-date {
-  font-size: 0.78rem;
-  color: var(--text-muted);
+.symp-seg-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+  padding: 0.25rem;
   background: var(--bg-secondary);
-  padding: 0.25rem 0.6rem;
   border-radius: var(--radius-full);
-  font-weight: 500;
-}
-
-.symp-card-body {
-  flex: 1;
-  margin-bottom: var(--space-md);
-}
-
-.symp-card-notes {
-  margin-top: var(--space-md);
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  line-height: 1.55;
-  background: var(--bg-secondary);
-  padding: 0.85rem;
-  border-radius: var(--radius-sm);
-  border-left: 2px solid var(--accent-gold);
-}
-
-.symp-card-actions {
-  display: flex;
-  gap: var(--space-sm);
-  border-top: 1px solid var(--border-light);
-  padding-top: var(--space-md);
-  margin-top: auto;
-}
-
-.symp-action-btn {
-  flex: 1;
-  background: var(--bg-secondary);
   border: 1px solid var(--border-light);
-  color: var(--text-secondary);
-  padding: 0.45rem;
+}
+
+.symp-seg-btn {
+  padding: 0.32rem 0.4rem;
+  border: none;
   border-radius: var(--radius-full);
-  font-size: 0.8rem;
+  background: transparent;
+  color: #2D3A32;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
   transition: all var(--transition-fast);
 }
 
-.symp-action-edit:hover {
-  background: var(--accent-botanical-subtle);
+.symp-seg-btn--mild.symp-seg-btn--active {
+  background: #DCEEE1;
+  color: #1B4332;
+}
+
+.symp-seg-btn--moderate.symp-seg-btn--active {
+  background: #2D6A4F;
+  color: #FFFFFF;
+}
+
+.symp-seg-btn--severe.symp-seg-btn--active {
+  background: #9B3B48;
+  color: #FFFFFF;
+}
+
+/* ── Questionnaire Footer ────────────────────────────────────── */
+.symp-q-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border-light);
+}
+
+.symp-disclaimer {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  color: #38473E;
+}
+
+.symp-q-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.symp-clear-btn {
+  padding: 0.65rem 1.25rem !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+.symp-save-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1.35rem !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+/* ── Right Column: History & Trends ──────────────────────────── */
+.symp-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: var(--space-md);
+}
+
+.symp-panel-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--accent-botanical);
+}
+
+.symp-panel-title {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--accent-botanical);
+  margin: 0;
+}
+
+.symp-history-count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent-botanical);
+  background: #E8F2EC;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-full);
+}
+
+.symp-empty-text {
+  color: #38473E;
+  font-size: 0.88rem;
+  padding: var(--space-md) 0;
+}
+
+.symp-history-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.symp-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.symp-history-table th {
+  text-align: left;
+  padding: 0.55rem 0.45rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #38473E;
+  border-bottom: 1px solid var(--border-medium);
+}
+
+.symp-history-table td {
+  padding: 0.75rem 0.45rem;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.symp-history-date {
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.symp-history-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.symp-history-pill {
+  padding: 0.22rem 0.6rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-light);
+  background: var(--bg-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: inline-block;
+}
+
+.symp-history-row--editing {
+  background: #F4F9F5;
+}
+
+.symp-history-pill--moderate {
+  background: #FEF3C7;
+  color: #92400E;
+  border-color: rgba(217, 119, 6, 0.3);
+}
+
+.symp-history-pill--severe {
+  background: #FEE2E2;
+  color: #991B1B;
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+.symp-history-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.symp-icon-btn {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xs);
+  padding: 0.35rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  margin-left: 0.3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.symp-icon-btn:hover {
   color: var(--accent-botanical);
   border-color: var(--accent-botanical);
 }
 
-.symp-action-delete:hover {
-  background: var(--accent-berry-subtle);
+.symp-icon-btn--danger:hover {
   color: var(--accent-berry);
-  border-color: rgba(155, 59, 72, 0.3);
+  border-color: var(--accent-berry);
 }
 
-/* ── Modal Dialogs ───────────────────────────────────────────── */
+/* ── Trends ──────────────────────────────────────────────────── */
+.symp-trends-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.symp-trend-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 140px) 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.symp-trend-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.symp-trend-track {
+  height: 10px;
+  background: var(--bg-inset);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.symp-trend-fill {
+  height: 100%;
+  background: #6DB35B;
+  border-radius: var(--radius-full);
+  transition: width 0.35s ease;
+}
+
+.symp-trend-count {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #2D3A32;
+  white-space: nowrap;
+}
+
+/* ── Modals ──────────────────────────────────────────────────── */
 .symp-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(18, 35, 26, 0.4);
-  backdrop-filter: blur(8px);
+  background: rgba(18, 35, 26, 0.45);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: var(--space-md);
   z-index: 200;
-  padding: var(--space-lg);
 }
 
 .symp-modal {
   width: 100%;
-  max-width: 520px;
-  max-height: 90vh;
-  overflow-y: auto;
+  max-width: 480px;
   padding: var(--space-xl) !important;
   background: var(--bg-surface) !important;
-  border: 1px solid var(--border-light) !important;
   border-radius: var(--radius-lg) !important;
-  box-shadow: var(--shadow-editorial) !important;
-}
-
-.symp-modal--small {
-  max-width: 400px;
 }
 
 .symp-modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-lg);
-  padding-bottom: var(--space-sm);
-  border-bottom: 1px solid var(--border-light);
+  margin-bottom: var(--space-md);
 }
 
 .symp-modal-header h2 {
+  font-family: var(--font-serif);
   font-size: 1.35rem;
-  font-weight: 700;
   color: var(--accent-botanical);
+  margin: 0;
 }
 
 .symp-modal-close {
-  width: 32px;
-  height: 32px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-full);
+  background: none;
+  border: none;
+  font-size: 1.2rem;
   color: var(--text-secondary);
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--transition-fast);
 }
 
-.symp-modal-close:hover {
-  background: var(--bg-inset);
-  color: var(--text-primary);
+.symp-form-error {
+  padding: 0.65rem 0.9rem;
+  background: #FDF0F2;
+  border: 1px solid rgba(155, 59, 72, 0.3);
+  border-radius: var(--radius-sm);
+  color: #8C2937;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: var(--space-md);
 }
 
-/* ── Form Controls ───────────────────────────────────────────── */
 .symp-form {
   display: flex;
   flex-direction: column;
@@ -351,150 +596,31 @@
   gap: var(--space-md);
 }
 
-@media (max-width: 480px) {
-  .symp-form-row {
-    grid-template-columns: 1fr;
-  }
-}
-
-.symp-form-field {
-  display: flex;
-  flex-direction: column;
-}
-
 .symp-form-field label {
-  font-size: 0.78rem;
+  display: block;
+  font-size: 0.8rem;
   font-weight: 700;
-  color: var(--text-secondary);
+  color: #1F2E26;
   margin-bottom: 0.35rem;
 }
 
 .symp-form-field input,
 .symp-form-field select,
 .symp-form-field textarea {
-  padding: 0.75rem 1rem;
+  width: 100%;
+  padding: 0.68rem 0.85rem;
   background: var(--bg-secondary);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--border-medium);
   border-radius: var(--radius-sm);
-  color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 0.9rem;
+  color: var(--text-primary);
   outline: none;
-  transition: all var(--transition-fast);
-}
-
-.symp-form-field input:focus,
-.symp-form-field select:focus,
-.symp-form-field textarea:focus {
-  border-color: var(--accent-gold);
-  background: var(--bg-surface);
-  box-shadow: 0 0 0 3px var(--accent-gold-subtle);
-}
-
-.symp-form-field textarea {
-  resize: vertical;
-}
-
-.symp-form-error {
-  display: flex;
-  gap: var(--space-sm);
-  padding: 0.75rem 1rem;
-  background: var(--accent-berry-subtle);
-  border: 1px solid rgba(155, 59, 72, 0.25);
-  border-radius: var(--radius-sm);
-  color: var(--accent-berry);
-  font-size: 0.84rem;
-  margin-bottom: var(--space-md);
 }
 
 .symp-form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-md);
-  margin-top: var(--space-md);
-}
-
-/* ── Modal Presets ───────────────────────────────────────────── */
-.symp-preset-section {
-  background: var(--bg-secondary);
-  border-radius: var(--radius-sm);
-  padding: var(--space-md);
-  margin-bottom: var(--space-md);
-}
-
-.symp-preset-label {
-  display: block;
-  font-size: 0.74rem;
-  color: var(--accent-gold-dark);
-  font-weight: 700;
-  margin-bottom: 0.5rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.symp-preset-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.symp-chip {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-full);
-  color: var(--text-primary);
-  font-size: 0.78rem;
-  font-weight: 500;
-  padding: 0.35rem 0.8rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  transition: all var(--transition-fast);
-}
-
-.symp-chip:hover {
-  background: var(--bg-inset);
-  border-color: var(--accent-botanical);
-}
-
-.symp-chip--active {
-  background: var(--accent-botanical) !important;
-  border-color: var(--accent-botanical) !important;
-  color: #FFFFFF !important;
-}
-
-/* ── Delete Confirmation ─────────────────────────────────────── */
-.symp-delete-content {
-  text-align: center;
-  padding: var(--space-md) 0;
-}
-
-.symp-delete-content h3 {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--accent-botanical);
-  margin: var(--space-md) 0 var(--space-xs);
-}
-
-.symp-delete-content p {
-  color: var(--text-secondary);
-  margin-bottom: var(--space-lg);
-  font-size: 0.9rem;
-}
-
-.symp-delete-actions {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-md);
-}
-
-.symp-delete-confirm {
-  background: var(--accent-berry) !important;
-  color: #FFFFFF !important;
-  border: 1px solid var(--accent-berry) !important;
-}
-
-.symp-delete-confirm:hover {
-  background: #832C37 !important;
+  gap: 0.65rem;
+  margin-top: var(--space-sm);
 }

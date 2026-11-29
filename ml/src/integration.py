@@ -13,7 +13,8 @@ Milestone 1 stores data in these models:
   - HealthProfile: age (int), gender (str: "male"/"female"), height_cm, weight_kg,
                    activity_level (str: "sedentary"...), dietary_preference (str: "omnivore"...)
   - FoodDiaryEntry: calories, protein_g, carbs_g, fat_g, fiber_g,
-                    vitamin_a_mcg, vitamin_c_mg, calcium_mg, iron_mg
+                    vitamin_a_mcg, vitamin_c_mg, calcium_mg, iron_mg,
+                    vitamin_d_mcg, vitamin_b12_mcg, folate_mcg
   - Symptom: symptom_name (str), severity (str: "mild"/"moderate"/"severe")
   - LabResult: test_name (str), result_value (float), unit (str)
 
@@ -24,44 +25,8 @@ ML model expects:
   - symptom_* (8 binary fields + symptom_count)
 
 GAPS IDENTIFIED:
-  - Food diary in M1 tracks: calories, protein, carbs, fat, fiber, vitamin_a, vitamin_c, calcium, iron
-  - ML model needs additionally: vitamin_d, vitamin_b12, folate
-  - These 3 dietary micronutrients are NOT in M1's FoodDiaryEntry model
-  - Resolution: Set to 0.0 with a documented gap; flag in the response as "unavailable_inputs"
   - is_pregnant and is_smoker are not in M1 HealthProfile; default to 0 with gap noted
 """
-
-from typing import Dict, Any, List, Optional
-
-
-# ─── Mapping Constants ────────────────────────────────────────────────────────
-
-GENDER_MAP = {
-    "female": 0,
-    "male": 1,
-    "other": 1,              # Default to male encoding for model (no separate category)
-    "prefer_not_to_say": 1,  # Default
-}
-
-ACTIVITY_LEVEL_MAP = {
-    "sedentary": 0,
-    "light": 1,
-    "moderate": 2,
-    "active": 3,
-    "very_active": 4,
-}
-
-DIETARY_PREFERENCE_MAP = {
-    "omnivore": 0,
-    "vegetarian": 1,
-    "vegan": 2,
-    "pescatarian": 0,   # Closest to omnivore for model purposes
-    "keto": 0,
-    "paleo": 0,
-    "gluten_free": 0,
-    "dairy_free": 0,
-    "other": 0,
-}
 
 import re
 from datetime import date, datetime

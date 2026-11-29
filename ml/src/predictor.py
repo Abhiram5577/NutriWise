@@ -17,6 +17,30 @@ MODELS_DIR = ROOT / "models"
 SUPPORTED_DEFICIENCIES = ["iron", "vitamin_d", "vitamin_b12", "calcium", "folate"]
 UNSUPPORTED_DEFICIENCIES = ["iodine", "magnesium", "zinc", "vitamin_a", "biotin", "vitamin_k", "vitamin_e", "selenium"]
 
+# ─── ML-001 FIX: Per-deficiency model quality metrics (Scenario B: no-lab inference) ──
+# Source: ml/reports/06_model_comparison_and_selection.md, Scenario B table
+# These reflect realistic performance when only dietary recall + symptoms are available.
+MODEL_QUALITY_METRICS = {
+    "iron":       {"recall_no_lab": 0.233, "roc_auc_no_lab": 0.725, "precision_no_lab": 0.406},
+    "vitamin_d":  {"recall_no_lab": 0.382, "roc_auc_no_lab": 0.654, "precision_no_lab": 0.521},
+    "vitamin_b12":{"recall_no_lab": 0.242, "roc_auc_no_lab": 0.681, "precision_no_lab": 0.533},
+    "calcium":    {"recall_no_lab": 0.077, "roc_auc_no_lab": 0.557, "precision_no_lab": 0.500},
+    "folate":     {"recall_no_lab": 0.000, "roc_auc_no_lab": 0.523, "precision_no_lab": 0.000},
+}
+
+# Minimum recall below which a prediction is flagged as low_confidence.
+# A model with recall < 20% misses more than 80% of truly deficient users.
+LOW_RECALL_THRESHOLD = 0.20
+
+# ─── ML-002 FIX: Mandatory disclaimer about synthetic training data ──────────
+SYNTHETIC_DATA_DISCLAIMER = (
+    "IMPORTANT: This model was trained on synthetic NHANES-structured data "
+    "and has not been validated against clinically tested human populations. "
+    "All risk estimates are for informational and screening purposes only. "
+    "They do NOT constitute a medical diagnosis. Please consult a healthcare "
+    "professional and obtain a blood test for definitive nutritional assessment."
+)
+
 # 20 continuous numeric features expected by the Day 14 StandardScaler
 NUMERIC_SCALE_COLS = [
     "age", "bmi",
@@ -134,8 +158,8 @@ class NutritionalRiskPredictor:
         else:
             return "High"
             
-    def _get_top_contributors(self, shap_values: np.ndarray, feature_names: List[str], top_n: int = 3) -> Dict[str, List[Dict[str, Any]]]:
-        """Categorize SHAP impacts into dietary, symptom, and demographic groups."""
+    def _get_top_contributors(self, shap_values: np.ndarray, feature_names: List[str], top_n: int = 3) -> Dict[str, Any]:
+        """Categorize SHAP impacts into dietary, symptom, and demographic groups, including protective factors."""
         # Load display names for frontend-friendly labels
         display_names_path = ARTIFACTS_DIR / "feature_display_names.json"
         display_map = {}
@@ -144,38 +168,59 @@ class NutritionalRiskPredictor:
                 display_map = json.load(f)
 
         contributors = {"dietary": [], "symptom": [], "demographic": []}
+        protective_factors = []
         
         for i, feat in enumerate(feature_names):
             impact = float(shap_values[i])
-            if impact <= 0:
-                continue # We only want positive contributors to the risk
-                
+            disp_name = display_map.get(feat, feat.replace("_", " ").title())
+            
             cat_name = "demographic"
             if feat.startswith("dietary_") or feat.startswith("activity_level_"):
                 cat_name = "dietary"
             elif feat.startswith("symptom_"):
                 cat_name = "symptom"
 
-            disp_name = display_map.get(feat, feat.replace("_", " ").title())
-            item = {
-                "feature": feat,
-                "display_name": disp_name,
-                "description": disp_name,
-                "impact_score": round(impact, 4),
-                "shap_value": round(impact, 4),
-                "category": cat_name,
-                "direction": "increases_risk"
-            }
-            contributors[cat_name].append(item)
+            if impact > 0:
+                item = {
+                    "feature": feat,
+                    "display_name": disp_name,
+                    "description": disp_name,
+                    "impact_score": round(impact, 4),
+                    "shap_value": round(impact, 4),
+                    "category": cat_name,
+                    "direction": "increases_risk"
+                }
+                contributors[cat_name].append(item)
+            elif impact < 0:
+                # ML-014 FIX: Capture protective factors that reduce deficiency risk
+                item = {
+                    "feature": feat,
+                    "display_name": disp_name,
+                    "description": disp_name,
+                    "impact_score": round(abs(impact), 4),
+                    "shap_value": round(impact, 4),
+                    "category": cat_name,
+                    "direction": "decreases_risk"
+                }
+                protective_factors.append(item)
                 
         # Sort and take top N per category
         for category in contributors:
             contributors[category] = sorted(contributors[category], key=lambda x: x["impact_score"], reverse=True)[:top_n]
             
-        return contributors
+        protective_factors = sorted(protective_factors, key=lambda x: x["impact_score"], reverse=True)[:top_n]
+        return contributors, protective_factors
 
     def predict(self, user_data: Dict[str, Any], requested_targets: List[str] = None) -> Dict[str, Any]:
-        """Predict multi-label deficiency risks, returning insufficient_data where required inputs are missing."""
+        """Predict multi-label deficiency risks, returning insufficient_data where required inputs are missing.
+
+        ML-001 FIX: Predictions for models with recall < LOW_RECALL_THRESHOLD (20%) are flagged
+                    as 'low_confidence' so users are not misled by high-confidence-looking numbers
+                    for Calcium and Folate which the model cannot reliably detect without lab data.
+
+        ML-002 FIX: Every successful prediction result includes a synthetic_data_disclaimer
+                    to inform users the model was trained on synthetic NHANES-structured data.
+        """
         if requested_targets is None:
             requested_targets = SUPPORTED_DEFICIENCIES + UNSUPPORTED_DEFICIENCIES
             
@@ -245,7 +290,7 @@ class NutritionalRiskPredictor:
             
             # 3. Explainability (SHAP)
             shap_values = explainer.shap_values(X_df)[0]
-            contributors = self._get_top_contributors(shap_values, self.final_feature_names)
+            contributors, protective_factors = self._get_top_contributors(shap_values, self.final_feature_names)
             
             # Flatten top contributors sorted by impact score
             flat_top = []
@@ -253,14 +298,47 @@ class NutritionalRiskPredictor:
                 for it in items:
                     flat_top.append(it)
             flat_top = sorted(flat_top, key=lambda x: x["impact_score"], reverse=True)
-            
+
+            # ── ML-001 FIX: Check model confidence based on stored recall metrics ──────
+            quality = MODEL_QUALITY_METRICS.get(target_key, {})
+            recall = quality.get("recall_no_lab", 1.0)
+            roc_auc = quality.get("roc_auc_no_lab", 1.0)
+            is_low_confidence = recall < LOW_RECALL_THRESHOLD
+
+            if is_low_confidence:
+                # Flag as low_confidence — do NOT return "success" which implies the number is reliable
+                outcome_status = "low_confidence"
+                outcome_message = (
+                    f"The model cannot reliably detect {target_key.replace('_', ' ').title()} "
+                    f"deficiency without blood test data. Without lab biomarkers, recall is only "
+                    f"{recall:.0%} (misses {(1-recall):.0%} of truly deficient individuals). "
+                    f"The probability shown is provided for reference but should NOT be used "
+                    f"for clinical decision-making. A blood test is required for accurate assessment."
+                )
+            else:
+                outcome_status = "success"
+                outcome_message = "Risk estimate generated from dietary intake and symptoms."
+
             results[target_key] = {
-                "status": "success",
+                "status": outcome_status,
+                "message": outcome_message,
                 "risk_probability": round(proba, 4),
-                "risk_level": risk_level,
+                "risk_level": risk_level if not is_low_confidence else "Unknown",
+                "model_confidence": {
+                    "recall_no_lab": recall,
+                    "roc_auc_no_lab": roc_auc,
+                    "is_low_confidence": is_low_confidence,
+                    "note": (
+                        "Metrics reflect performance without blood biomarkers (diet + symptoms only). "
+                        "Values sourced from ml/reports/06_model_comparison_and_selection.md."
+                    ),
+                },
                 "contributors": contributors,
                 "top_contributors": flat_top,
-                "disclaimer": "This is a statistical risk estimate and NOT a medical diagnosis."
+                "protective_factors": protective_factors,
+                # ── ML-002 FIX: Mandatory synthetic-data disclaimer on every result ──
+                "disclaimer": "This is a statistical risk estimate and NOT a medical diagnosis.",
+                "synthetic_data_disclaimer": SYNTHETIC_DATA_DISCLAIMER,
             }
             
         return results

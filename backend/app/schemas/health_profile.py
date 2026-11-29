@@ -24,6 +24,9 @@ class HealthProfileCreate(BaseModel):
     allergies: Optional[str] = Field(None, max_length=500, description="Comma-separated allergies")
     medical_conditions: Optional[str] = Field(None, max_length=500, description="Comma-separated medical conditions")
     health_goals: Optional[str] = Field(None, max_length=500, description="Comma-separated health goals")
+    cuisine_preference: Optional[str] = Field(None, max_length=100, description="Cuisine preference")
+    smoking_status: Optional[str] = Field(None, max_length=50, description="Smoking status")
+    pregnancy_status: Optional[str] = Field(None, max_length=50, description="Pregnancy status")
 
     @field_validator("gender")
     @classmethod
@@ -67,6 +70,9 @@ class HealthProfileUpdate(BaseModel):
     allergies: Optional[str] = Field(None, max_length=500, description="Comma-separated allergies")
     medical_conditions: Optional[str] = Field(None, max_length=500, description="Comma-separated medical conditions")
     health_goals: Optional[str] = Field(None, max_length=500, description="Comma-separated health goals")
+    cuisine_preference: Optional[str] = Field(None, max_length=100, description="Cuisine preference")
+    smoking_status: Optional[str] = Field(None, max_length=50, description="Smoking status")
+    pregnancy_status: Optional[str] = Field(None, max_length=50, description="Pregnancy status")
 
     @field_validator("gender")
     @classmethod
@@ -112,6 +118,9 @@ class HealthProfileResponse(BaseModel):
     allergies: Optional[str] = None
     medical_conditions: Optional[str] = None
     health_goals: Optional[str] = None
+    cuisine_preference: Optional[str] = None
+    smoking_status: Optional[str] = None
+    pregnancy_status: Optional[str] = None
     updated_at: Optional[datetime] = None
 
     class Config:

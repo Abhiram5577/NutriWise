@@ -1,652 +1,834 @@
 /**
- * FoodDiary — full CRUD page for food diary entries.
- * Integrated with Nutrition API for food search.
+ * FoodDiary — editorial food diary workspace.
+ * Wired to live USDA + PostgreSQL food search, food diary CRUD, and daily nutrition summary APIs.
+ * Supports date boundaries (signup date to today), read-only past dates, and server-side nutrient scaling.
  */
-import { useState, useEffect, useCallback } from 'react';
-import { getFoodEntriesByDate, createFoodEntry, updateFoodEntry, deleteFoodEntry } from '../api/foodDiary';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { useAuth } from '../context/AuthContext';
+import {
+  getFoodEntriesByDate,
+  getDailyNutritionSummary,
+  createFoodEntry,
+  updateFoodEntry,
+  deleteFoodEntry,
+} from '../api/foodDiary';
 import { searchNutrition } from '../api/nutrition';
 import './FoodDiary.css';
 
-const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
+const MEAL_TYPES = [
+  { id: 'breakfast', label: 'Breakfast' },
+  { id: 'lunch', label: 'Lunch' },
+  { id: 'dinner', label: 'Dinner' },
+  { id: 'snack', label: 'Snacks' },
+];
 
-const MEAL_ICONS = {
-  breakfast: '🌅',
-  lunch: '☀️',
-  dinner: '🌙',
-  snack: '🍎',
+const UNIT_OPTIONS = ['g', 'serving'];
+
+const DEFAULT_SUMMARY = {
+  consumed: {
+    calories: 0,
+    protein_g: 0,
+    carbs_g: 0,
+    fat_g: 0,
+    fiber_g: 0,
+    iron_mg: 0,
+    calcium_mg: 0,
+    vitamin_c_mg: 0,
+    vitamin_d_mcg: 0,
+    vitamin_b12_mcg: 0,
+    folate_mcg: 0,
+  },
+  targets: {
+    calories: 1800,
+    protein_g: 75,
+    carbs_g: 240,
+    fat_g: 60,
+    fiber_g: 25,
+    iron_mg: 18,
+    calcium_mg: 1000,
+    vitamin_c_mg: 75,
+    vitamin_d_mcg: 15,
+    vitamin_b12_mcg: 2.4,
+    folate_mcg: 400,
+  },
+  progress_pct: {
+    calories: 0,
+    protein_g: 0,
+    carbs_g: 0,
+    fat_g: 0,
+    fiber_g: 0,
+    iron_mg: 0,
+    calcium_mg: 0,
+    vitamin_c_mg: 0,
+    vitamin_d_mcg: 0,
+    vitamin_b12_mcg: 0,
+    folate_mcg: 0,
+  },
+  active_health_goal: 'General Wellness',
 };
 
-const EMPTY_FORM = {
-  food_name: '',
-  quantity_g: '',
-  meal_type: 'breakfast',
-  notes: '',
-  // Macros
-  calories: '',
-  protein_g: '',
-  carbs_g: '',
-  fat_g: '',
-  fiber_g: '',
-  // Micros
-  iron_mg: '',
-  calcium_mg: '',
-  vitamin_c_mg: '',
-  vitamin_d_mcg: '',
-  vitamin_b12_mcg: '',
-  folate_mcg: '',
-  // Provenance
-  food_source: '',
-  food_source_id: '',
-  serving_unit: 'g',
-};
+const INTAKE_ROWS = [
+  { key: 'calories', label: 'Calories', unit: 'kcal', roundInt: true },
+  { key: 'protein_g', label: 'Protein', unit: 'g' },
+  { key: 'carbs_g', label: 'Carbohydrates', unit: 'g' },
+  { key: 'fat_g', label: 'Fat', unit: 'g' },
+  { key: 'fiber_g', label: 'Fiber', unit: 'g' },
+  { key: 'iron_mg', label: 'Iron', unit: 'mg' },
+  { key: 'calcium_mg', label: 'Calcium', unit: 'mg' },
+  { key: 'vitamin_c_mg', label: 'Vitamin C', unit: 'mg' },
+  { key: 'vitamin_d_mcg', label: 'Vitamin D', unit: 'mcg' },
+  { key: 'vitamin_b12_mcg', label: 'Vitamin B12', unit: 'mcg' },
+  { key: 'folate_mcg', label: 'Folate', unit: 'mcg' },
+];
 
-function todayStr() {
-  const d = new Date();
-  return d.toLocaleDateString('en-CA'); // Local YYYY-MM-DD
+function toLocalISODate(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function convertToGrams(qty, unit, servingSizeG = 100) {
+  if (unit === 'serving') {
+    return +(qty * (servingSizeG || 100)).toFixed(2);
+  }
+  return +qty.toFixed(2);
+}
+
+function MealIcon({ id }) {
+  if (id === 'breakfast') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+        <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+        <line x1="6" y1="2" x2="6" y2="4" />
+        <line x1="10" y1="2" x2="10" y2="4" />
+        <line x1="14" y1="2" x2="14" y2="4" />
+      </svg>
+    );
+  }
+  if (id === 'lunch') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M2 12h20" />
+        <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+        <path d="M12 4a8 8 0 0 0-8 8h16a8 8 0 0 0-8-8Z" />
+      </svg>
+    );
+  }
+  if (id === 'dinner') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+        <path d="M7 2v20" />
+        <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z" />
+      <path d="M10 2c1 .5 2 2 2 5" />
+    </svg>
+  );
 }
 
 export default function FoodDiary() {
-  const [selectedDate, setSelectedDate] = useState(todayStr());
-  const [entries, setEntries] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState({ type: '', text: '' });
+  const { user, profileData } = useAuth();
+  const dateInputRef = useRef(null);
+  const searchContainerRef = useRef(null);
 
-  // Modal state
-  const [showModal, setShowModal] = useState(false);
-  const [editingEntry, setEditingEntry] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState('');
+  const todayStr = useMemo(() => toLocalISODate(new Date()), []);
+  const minDateStr = useMemo(() => {
+    if (!user?.created_at) return todayStr;
+    const parsed = new Date(user.created_at);
+    if (Number.isNaN(parsed.getTime())) return todayStr;
+    const createdStr = toLocalISODate(parsed);
+    return createdStr > todayStr ? todayStr : createdStr;
+  }, [user?.created_at, todayStr]);
 
-  // Nutrition API Search State
+  const [selectedDate, setSelectedDate] = useState(todayStr);
+  const [activeMeal, setActiveMeal] = useState('breakfast');
+  const [dayEntries, setDayEntries] = useState([]);
+  const [summaryData, setSummaryData] = useState(DEFAULT_SUMMARY);
+  const [loadingDay, setLoadingDay] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // Search & Add Food form state — starts empty with no default selection
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [searchError, setSearchError] = useState('');
-  const [selectedNutrition, setSelectedNutrition] = useState(null);
+  const [searching, setSearching] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [selectedFood, setSelectedFood] = useState(null);
+  const [quantity, setQuantity] = useState(100);
+  const [unit, setUnit] = useState('g');
+  const [editingId, setEditingId] = useState(null);
 
-  // Delete confirm
-  const [deleteId, setDeleteId] = useState(null);
-  const [deleting, setDeleting] = useState(false);
+  const isToday = selectedDate === todayStr;
 
-  const loadEntries = useCallback(async () => {
-    setLoading(true);
-    setMessage({ type: '', text: '' });
+  const fetchDayData = useCallback(async (targetDate) => {
+    setLoadingDay(true);
+    setErrorMsg('');
     try {
-      const data = await getFoodEntriesByDate(selectedDate);
-      setEntries(data);
+      const [entriesRes, summaryRes] = await Promise.all([
+        getFoodEntriesByDate(targetDate),
+        getDailyNutritionSummary(targetDate),
+      ]);
+      setDayEntries(Array.isArray(entriesRes) ? entriesRes : []);
+      setSummaryData(summaryRes || DEFAULT_SUMMARY);
     } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to load food entries.' });
+      setDayEntries([]);
+      setSummaryData(DEFAULT_SUMMARY);
+      const detail = err?.response?.data?.detail;
+      if (detail) setErrorMsg(detail);
     } finally {
-      setLoading(false);
+      setLoadingDay(false);
     }
-  }, [selectedDate]);
+  }, []);
 
   useEffect(() => {
-    loadEntries();
-  }, [loadEntries]);
+    fetchDayData(selectedDate);
+  }, [selectedDate, fetchDayData]);
 
-  // Group entries by meal type
-  function groupByMeal(items) {
-    const groups = {};
-    for (const meal of MEAL_TYPES) {
-      groups[meal] = items.filter((e) => e.meal_type === meal);
+  // Debounced live USDA + PostgreSQL search
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!dropdownOpen || !trimmed) {
+      setSearchResults([]);
+      setSearching(false);
+      return;
     }
-    return groups;
-  }
 
-  // Totals
-  function totals(items) {
-    return items.reduce(
-      (acc, e) => ({
-        calories: acc.calories + (e.calories || 0),
-        protein: acc.protein + (e.protein_g || 0),
-        carbs: acc.carbs + (e.carbs_g || 0),
-        fat: acc.fat + (e.fat_g || 0),
-        fiber: acc.fiber + (e.fiber_g || 0),
-      }),
-      { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }
-    );
-  }
-
-  // ── Modal handlers ───────────────────────────────────────────
-  function openAddModal(mealType = 'breakfast') {
-    setEditingEntry(null);
-    setForm({ ...EMPTY_FORM, meal_type: mealType });
-    setFormError('');
-    setSearchQuery('');
-    setSearchResults([]);
-    setSearchError('');
-    setSelectedNutrition(null);
-    setShowModal(true);
-  }
-
-  function openEditModal(entry) {
-    setEditingEntry(entry);
-    setForm({
-      food_name: entry.food_name,
-      quantity_g: entry.quantity_g?.toString() ?? '',
-      meal_type: entry.meal_type,
-      notes: entry.notes ?? '',
-      calories: entry.calories?.toString() ?? '',
-      protein_g: entry.protein_g?.toString() ?? '',
-      carbs_g: entry.carbs_g?.toString() ?? '',
-      fat_g: entry.fat_g?.toString() ?? '',
-      fiber_g: entry.fiber_g?.toString() ?? '',
-      iron_mg: entry.iron_mg?.toString() ?? '',
-      calcium_mg: entry.calcium_mg?.toString() ?? '',
-      vitamin_c_mg: entry.vitamin_c_mg?.toString() ?? '',
-      vitamin_d_mcg: entry.vitamin_d_mcg?.toString() ?? '',
-      vitamin_b12_mcg: entry.vitamin_b12_mcg?.toString() ?? '',
-      folate_mcg: entry.folate_mcg?.toString() ?? '',
-      food_source: entry.food_source ?? '',
-      food_source_id: entry.food_source_id ?? '',
-      serving_unit: entry.serving_unit ?? 'g',
-    });
-    setFormError('');
-    setSearchQuery('');
-    setSearchResults([]);
-    setSearchError('');
-    setSelectedNutrition(null);
-    setShowModal(true);
-  }
-
-  function closeModal() {
-    setShowModal(false);
-    setEditingEntry(null);
-    setForm(EMPTY_FORM);
-    setFormError('');
-    setSearchResults([]);
-  }
-
-  // ── Nutrition API Integration ────────────────────────────────
-  async function handleSearch(e) {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
-    
-    setIsSearching(true);
-    setSearchError('');
-    setSearchResults([]);
-    
-    try {
-      const results = await searchNutrition(searchQuery, 8);
-      setSearchResults(results);
-      if (results.length === 0) {
-        setSearchError('No foods found. Try a different search or enter manually.');
-      }
-    } catch (err) {
-      setSearchError(err.response?.data?.detail || 'Failed to search nutrition database. Please enter manually.');
-    } finally {
-      setIsSearching(false);
-    }
-  }
-
-  function selectSearchResult(food) {
-    setSelectedNutrition(food);
-    
-    // Use the food's default serving size
-    const qty = food.default_serving_g || 100;
-    const ratio = qty / 100;
-    
-    setForm(prev => ({
-      ...prev,
-      food_name: food.food_name,
-      quantity_g: qty.toString(),
-      serving_unit: food.serving_unit || 'g',
-      food_source: food.source || '',
-      food_source_id: food.source_id || '',
-      calories: (food.calories_100g * ratio).toFixed(1),
-      protein_g: (food.protein_100g * ratio).toFixed(1),
-      carbs_g: (food.carbs_100g * ratio).toFixed(1),
-      fat_g: (food.fat_100g * ratio).toFixed(1),
-      fiber_g: (food.fiber_100g * ratio).toFixed(1),
-      iron_mg: food.iron_100g != null ? (food.iron_100g * ratio).toFixed(2) : '',
-      calcium_mg: food.calcium_100g != null ? (food.calcium_100g * ratio).toFixed(1) : '',
-      vitamin_c_mg: food.vitamin_c_100g != null ? (food.vitamin_c_100g * ratio).toFixed(1) : '',
-      vitamin_d_mcg: food.vitamin_d_100g != null ? (food.vitamin_d_100g * ratio).toFixed(2) : '',
-      vitamin_b12_mcg: food.vitamin_b12_100g != null ? (food.vitamin_b12_100g * ratio).toFixed(2) : '',
-      folate_mcg: food.folate_100g != null ? (food.folate_100g * ratio).toFixed(1) : '',
-    }));
-    
-    setSearchResults([]);
-    setSearchQuery('');
-    setSearchError('');
-  }
-
-  // Recalculate nutrition when quantity changes (if a DB item is selected)
-  function handleFormChange(e) {
-    const { name, value } = e.target;
-    
-    setForm(prev => {
-      const updated = { ...prev, [name]: value };
-      
-      // If we are changing quantity AND we have a selected nutrition base, auto-recalculate
-      if (name === 'quantity_g' && selectedNutrition && value) {
-        const qty = parseFloat(value);
-        if (!isNaN(qty) && qty > 0) {
-          const ratio = qty / 100;
-          updated.calories = (selectedNutrition.calories_100g * ratio).toFixed(1);
-          updated.protein_g = (selectedNutrition.protein_100g * ratio).toFixed(1);
-          updated.carbs_g = (selectedNutrition.carbs_100g * ratio).toFixed(1);
-          updated.fat_g = (selectedNutrition.fat_100g * ratio).toFixed(1);
-          updated.fiber_g = (selectedNutrition.fiber_100g * ratio).toFixed(1);
-          if (selectedNutrition.iron_100g != null) updated.iron_mg = (selectedNutrition.iron_100g * ratio).toFixed(2);
-          if (selectedNutrition.calcium_100g != null) updated.calcium_mg = (selectedNutrition.calcium_100g * ratio).toFixed(1);
-          if (selectedNutrition.vitamin_c_100g != null) updated.vitamin_c_mg = (selectedNutrition.vitamin_c_100g * ratio).toFixed(1);
-          if (selectedNutrition.vitamin_d_100g != null) updated.vitamin_d_mcg = (selectedNutrition.vitamin_d_100g * ratio).toFixed(2);
-          if (selectedNutrition.vitamin_b12_100g != null) updated.vitamin_b12_mcg = (selectedNutrition.vitamin_b12_100g * ratio).toFixed(2);
-          if (selectedNutrition.folate_100g != null) updated.folate_mcg = (selectedNutrition.folate_100g * ratio).toFixed(1);
+    let cancelled = false;
+    setSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchNutrition(trimmed, 10);
+        if (!cancelled) {
+          setSearchResults(Array.isArray(res) ? res : []);
         }
+      } catch {
+        if (!cancelled) setSearchResults([]);
+      } finally {
+        if (!cancelled) setSearching(false);
       }
-      
-      return updated;
-    });
-    setFormError('');
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery, dropdownOpen]);
+
+  // Close search dropdown on outside click or Escape key
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    function handleMouseDown(e) {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    }
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [dropdownOpen]);
+
+  const currentMealEntries = useMemo(
+    () => dayEntries.filter((entry) => entry.meal_type === activeMeal),
+    [dayEntries, activeMeal]
+  );
+
+  const mealTotalCalories = useMemo(
+    () => Math.round(currentMealEntries.reduce((sum, item) => sum + (item.calories || 0), 0)),
+    [currentMealEntries]
+  );
+
+  const consumed = summaryData?.consumed || DEFAULT_SUMMARY.consumed;
+  const targets = summaryData?.targets || DEFAULT_SUMMARY.targets;
+  const progressPct = summaryData?.progress_pct || DEFAULT_SUMMARY.progress_pct;
+
+  const calorieRingPct = Math.min(Math.round(progressPct.calories || 0), 100);
+  const proteinBarPct = Math.min(Math.round(progressPct.protein_g || 0), 100);
+  const carbsBarPct = Math.min(Math.round(progressPct.carbs_g || 0), 100);
+  const fatBarPct = Math.min(Math.round(progressPct.fat_g || 0), 100);
+
+  // SVG Ring math
+  const ringRadius = 54;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference - (calorieRingPct / 100) * ringCircumference;
+
+  function resetForm() {
+    setEditingId(null);
+    setSelectedFood(null);
+    setSearchQuery('');
+    setSearchResults([]);
+    setQuantity(100);
+    setUnit('g');
+    setDropdownOpen(false);
   }
 
-  async function handleFormSubmit(e) {
+  function handleDateChange(e) {
+    const nextDate = e.target.value;
+    if (!nextDate) return;
+    if (nextDate < minDateStr) {
+      setSelectedDate(minDateStr);
+    } else if (nextDate > todayStr) {
+      setSelectedDate(todayStr);
+    } else {
+      setSelectedDate(nextDate);
+    }
+    resetForm();
+  }
+
+  function handleSelectFood(food) {
+    setSelectedFood(food);
+    setSearchQuery(food.food_name);
+    setQuantity(food.default_serving_g || 100);
+    setUnit('g');
+    setDropdownOpen(false);
+  }
+
+  async function handleAddOrUpdateFood(e) {
     e.preventDefault();
-    setFormError('');
+    if (!isToday || submitting) return;
+    const qtyNum = parseFloat(quantity);
+    if (!selectedFood || Number.isNaN(qtyNum) || qtyNum <= 0) return;
 
-    if (!form.food_name.trim()) {
-      setFormError('Food name is required.');
-      return;
-    }
-    if (!form.quantity_g || parseFloat(form.quantity_g) <= 0) {
-      setFormError('Quantity must be greater than 0.');
-      return;
-    }
-
+    const servingG = selectedFood.serving_size_g ?? selectedFood.default_serving_g ?? 100;
+    const quantityGrams = convertToGrams(qtyNum, unit, servingG);
     const payload = {
-      food_name: form.food_name.trim(),
-      quantity_g: parseFloat(form.quantity_g),
-      meal_type: form.meal_type,
+      food_item_id: selectedFood.food_item_id || null,
+      food_name: selectedFood.food_name,
+      food_source: 'USDA',
+      food_source_id: selectedFood.source_id || null,
+      meal_type: activeMeal,
+      quantity_g: quantityGrams,
+      serving_unit: unit,
       entry_date: selectedDate,
     };
 
-    if (form.notes.trim()) payload.notes = form.notes.trim();
-    if (form.food_source) payload.food_source = form.food_source;
-    if (form.food_source_id) payload.food_source_id = form.food_source_id;
-    if (form.serving_unit) payload.serving_unit = form.serving_unit;
-    if (form.calories !== '') payload.calories = parseFloat(form.calories);
-    if (form.protein_g !== '') payload.protein_g = parseFloat(form.protein_g);
-    if (form.carbs_g !== '') payload.carbs_g = parseFloat(form.carbs_g);
-    if (form.fat_g !== '') payload.fat_g = parseFloat(form.fat_g);
-    if (form.fiber_g !== '') payload.fiber_g = parseFloat(form.fiber_g);
-    if (form.iron_mg !== '') payload.iron_mg = parseFloat(form.iron_mg);
-    if (form.calcium_mg !== '') payload.calcium_mg = parseFloat(form.calcium_mg);
-    if (form.vitamin_c_mg !== '') payload.vitamin_c_mg = parseFloat(form.vitamin_c_mg);
-    if (form.vitamin_d_mcg !== '') payload.vitamin_d_mcg = parseFloat(form.vitamin_d_mcg);
-    if (form.vitamin_b12_mcg !== '') payload.vitamin_b12_mcg = parseFloat(form.vitamin_b12_mcg);
-    if (form.folate_mcg !== '') payload.folate_mcg = parseFloat(form.folate_mcg);
-
-    setSaving(true);
+    setSubmitting(true);
+    setErrorMsg('');
     try {
-      if (editingEntry) {
-        await updateFoodEntry(editingEntry.id, payload);
-        setMessage({ type: 'success', text: `Updated "${payload.food_name}"` });
+      if (editingId) {
+        await updateFoodEntry(editingId, payload);
       } else {
         await createFoodEntry(payload);
-        setMessage({ type: 'success', text: `Added "${payload.food_name}"` });
       }
-      closeModal();
-      loadEntries();
+      resetForm();
+      await fetchDayData(selectedDate);
     } catch (err) {
-      const detail = err.response?.data?.detail;
-      let msg = 'Failed to save entry.';
-      if (typeof detail === 'string') msg = detail;
-      else if (Array.isArray(detail)) msg = detail.map((d) => d.msg || JSON.stringify(d)).join(', ');
-      setFormError(msg);
+      setErrorMsg(err?.response?.data?.detail || 'Failed to save food entry.');
     } finally {
-      setSaving(false);
+      setSubmitting(false);
     }
   }
 
-  // ── Delete handler ───────────────────────────────────────────
-  async function confirmDelete() {
-    if (!deleteId) return;
-    setDeleting(true);
+  function handleEditEntry(entry) {
+    if (!isToday) return;
+    setSelectedFood({
+      food_item_id: null,
+      food_name: entry.food_name,
+      source: entry.food_source || 'USDA',
+      source_id: entry.food_source_id || null,
+      calories_100g: entry.quantity_g ? Math.round(((entry.calories || 0) * 100) / entry.quantity_g) : 0,
+      default_serving_g: 100,
+    });
+    setSearchQuery(entry.food_name);
+    setQuantity(entry.quantity_g);
+    setUnit('g');
+    setEditingId(entry.id);
+    setDropdownOpen(false);
+  }
+
+  async function handleDeleteEntry(id) {
+    if (!isToday || submitting) return;
+    setSubmitting(true);
+    setErrorMsg('');
     try {
-      await deleteFoodEntry(deleteId);
-      setMessage({ type: 'success', text: 'Entry deleted.' });
-      setDeleteId(null);
-      loadEntries();
-    } catch {
-      setMessage({ type: 'error', text: 'Failed to delete entry.' });
+      await deleteFoodEntry(id);
+      if (editingId === id) {
+        resetForm();
+      }
+      await fetchDayData(selectedDate);
+    } catch (err) {
+      setErrorMsg(err?.response?.data?.detail || 'Failed to delete food entry.');
     } finally {
-      setDeleting(false);
+      setSubmitting(false);
     }
   }
 
-  // ── Date navigation ──────────────────────────────────────────
-  function shiftDate(days) {
-    const d = new Date(selectedDate);
-    d.setDate(d.getDate() + days);
-    setSelectedDate(d.toISOString().split('T')[0]);
-  }
+  const activeMealLabel = MEAL_TYPES.find((m) => m.id === activeMeal)?.label || 'Meal';
+  const healthGoalText = summaryData?.active_health_goal || profileData?.health_goals || 'General Wellness';
+  const qtyNum = parseFloat(quantity);
+  const canSubmit = isToday && !submitting && !!selectedFood && !Number.isNaN(qtyNum) && qtyNum > 0;
+  const previewGrams = selectedFood && !Number.isNaN(qtyNum) && qtyNum > 0
+    ? convertToGrams(qtyNum, unit, selectedFood.serving_size_g ?? selectedFood.default_serving_g ?? 100)
+    : 0;
+  const previewCalories = selectedFood && previewGrams > 0
+    ? Math.round(((selectedFood.calories_100g || 0) * previewGrams) / 100)
+    : 0;
 
-  const isToday = selectedDate === todayStr();
-  const grouped = groupByMeal(entries);
-  const dayTotals = totals(entries);
-
-  function displayDate(dateStr) {
-    const d = new Date(dateStr + 'T00:00:00');
-    return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  }
+  const formattedDate = useMemo(() => {
+    if (!selectedDate) return '';
+    const [y, m, d] = selectedDate.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.toLocaleDateString('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  }, [selectedDate]);
 
   return (
-    <div className="page-container">
-      <div className="page-header fade-in">
-        <div className="eyebrow-label">Dietary Intake &amp; Balance</div>
-        <h1>Food Diary</h1>
-        <p>Record daily meals and calibrate whole-food nutrition with precision.</p>
+    <div className="page-container fd-page">
+      {/* Page Header */}
+      <div className="fd-header fade-in">
+        <div className="fd-header-left">
+          <div className="fd-title-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+              <path d="M7 2v20" />
+              <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+            </svg>
+          </div>
+          <div>
+            <h1 className="fd-title">Food Diary</h1>
+            <p className="fd-subtitle">Add your meals, track nutrients, and monitor your daily intake.</p>
+          </div>
+        </div>
+
+        <div className="fd-date-wrap">
+          <button
+            type="button"
+            className="fd-date-pill"
+            onClick={() => {
+              if (dateInputRef.current?.showPicker) {
+                dateInputRef.current.showPicker();
+              } else {
+                dateInputRef.current?.click();
+              }
+            }}
+            aria-label="Select diary date"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <span className="fd-date-display">{formattedDate}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+          <input
+            ref={dateInputRef}
+            id="fd-date-picker"
+            type="date"
+            className="fd-date-input-sr"
+            value={selectedDate}
+            min={minDateStr}
+            max={todayStr}
+            onChange={handleDateChange}
+            tabIndex={-1}
+            aria-hidden="true"
+          />
+        </div>
       </div>
 
-      {message.text && (
-        <div className={`fd-message fd-message--${message.type} fade-in`} id="fd-message">
-          <span>{message.type === 'success' ? '✅' : '⚠️'}</span>
-          <span>{message.text}</span>
-          <button className="fd-message-close" onClick={() => setMessage({ type: '', text: '' })}>✕</button>
+      {errorMsg && (
+        <div className="glass-card fd-card" style={{ marginBottom: '1rem', color: 'var(--error, #b91c1c)' }}>
+          {errorMsg}
         </div>
       )}
 
-      {/* Date Picker Bar */}
-      <div className="glass-card fd-date-bar fade-in fade-in-delay-1" id="fd-date-bar">
-        <button className="fd-date-arrow" onClick={() => shiftDate(-1)} title="Previous day">‹</button>
-        <div className="fd-date-center">
-          <input type="date" className="fd-date-input" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} max={todayStr()} id="fd-date-picker" />
-          <div className="fd-date-display">{displayDate(selectedDate)}</div>
-          {isToday && <span className="badge badge-success fd-today-badge">Today</span>}
-        </div>
-        <button className="fd-date-arrow" onClick={() => shiftDate(1)} disabled={isToday} title="Next day">›</button>
-      </div>
+      {/* Two-Column Main Workspace */}
+      <div className="fd-workspace">
+        {/* Left Column */}
+        <div className="fd-left-col fade-in fade-in-delay-1">
+          {/* Meal Type Selector Tabs */}
+          <div className="fd-meal-tabs" role="tablist" aria-label="Meal types">
+            {MEAL_TYPES.map((meal) => (
+              <button
+                key={meal.id}
+                type="button"
+                role="tab"
+                aria-selected={activeMeal === meal.id}
+                className={`fd-meal-tab ${activeMeal === meal.id ? 'fd-meal-tab--active' : ''}`}
+                onClick={() => {
+                  setActiveMeal(meal.id);
+                  setEditingId(null);
+                }}
+              >
+                <MealIcon id={meal.id} />
+                <span>{meal.label}</span>
+              </button>
+            ))}
+          </div>
 
-      {/* Daily Summary */}
-      <div className="fd-summary-row fade-in fade-in-delay-2">
-        <div className="glass-card fd-summary-card">
-          <div className="fd-summary-value" style={{ color: 'var(--accent-botanical)' }}>{Math.round(dayTotals.calories)}</div>
-          <div className="fd-summary-label">Calories</div>
-        </div>
-        <div className="glass-card fd-summary-card">
-          <div className="fd-summary-value" style={{ color: 'var(--accent-gold-dark)' }}>{dayTotals.protein.toFixed(1)}g</div>
-          <div className="fd-summary-label">Protein</div>
-        </div>
-        <div className="glass-card fd-summary-card">
-          <div className="fd-summary-value" style={{ color: 'var(--accent-sage)' }}>{dayTotals.carbs.toFixed(1)}g</div>
-          <div className="fd-summary-label">Carbs</div>
-        </div>
-        <div className="glass-card fd-summary-card">
-          <div className="fd-summary-value" style={{ color: 'var(--accent-terracotta)' }}>{dayTotals.fat.toFixed(1)}g</div>
-          <div className="fd-summary-label">Fat</div>
-        </div>
-        <div className="glass-card fd-summary-card">
-          <div className="fd-summary-value" style={{ color: 'var(--accent-slate)' }}>{dayTotals.fiber.toFixed(1)}g</div>
-          <div className="fd-summary-label">Fiber</div>
-        </div>
-      </div>
+          {/* Add Food Item Card (Only editable on today's date) */}
+          {isToday ? (
+            <form className="glass-card fd-card fd-add-card" onSubmit={handleAddOrUpdateFood}>
+              <h2 className="fd-card-heading">
+                {editingId ? 'Edit Food Item' : 'Add Food Item'}
+              </h2>
 
-      {/* Loading */}
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: 'var(--space-2xl)' }}>
-          <div className="fd-loading-spinner" />
-          <p style={{ color: 'var(--text-secondary)', marginTop: 'var(--space-md)' }}>Loading entries…</p>
-        </div>
-      ) : (
-        <div className="fd-meals fade-in fade-in-delay-3">
-          {MEAL_TYPES.map((meal) => (
-            <div key={meal} className="glass-card fd-meal-group" id={`fd-meal-${meal}`}>
-              <div className="fd-meal-header">
-                <div className="fd-meal-title">
-                  <span className="fd-meal-icon">{MEAL_ICONS[meal]}</span>
-                  <span>{meal.charAt(0).toUpperCase() + meal.slice(1)}</span>
-                  {grouped[meal].length > 0 && (
-                    <span className="badge badge-success" style={{ marginLeft: '0.5rem' }}>{grouped[meal].length}</span>
+              <div className="fd-add-grid">
+                {/* Search + Live Dropdown */}
+                <div className="fd-search-col" ref={searchContainerRef}>
+                  <div className="fd-search-box">
+                    <svg className="fd-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                      type="text"
+                      className="fd-search-input"
+                      placeholder="Search USDA foods (e.g., apple, rice, salmon...)"
+                      value={searchQuery}
+                      onFocus={() => setDropdownOpen(true)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSearchQuery(val);
+                        if (selectedFood && val !== selectedFood.food_name) {
+                          setSelectedFood(null);
+                        }
+                        setDropdownOpen(true);
+                      }}
+                      aria-label="Search food"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        className="fd-search-clear"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setSelectedFood(null);
+                          setSearchResults([]);
+                          setDropdownOpen(true);
+                        }}
+                        aria-label="Clear search"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+
+                  {dropdownOpen && (
+                    <div className="fd-dropdown" role="listbox">
+                      {!searchQuery.trim() ? (
+                        <div className="fd-dropdown-empty">Type a food name to search USDA database…</div>
+                      ) : searching ? (
+                        <div className="fd-dropdown-empty">Searching USDA foods…</div>
+                      ) : searchResults.length > 0 ? (
+                        searchResults.map((food, idx) => (
+                          <button
+                            key={`${food.source_id || food.food_name}-${idx}`}
+                            type="button"
+                            className={`fd-dropdown-item ${selectedFood?.source_id === food.source_id && selectedFood?.food_name === food.food_name ? 'fd-dropdown-item--selected' : ''}`}
+                            onClick={() => handleSelectFood(food)}
+                          >
+                            <div className="fd-dropdown-left">
+                              <span className="fd-food-name">{food.food_name}</span>
+                              <span className="fd-source-badge">{food.source || 'USDA'}</span>
+                            </div>
+                            <div className="fd-dropdown-right">
+                              <span className="fd-food-kcal">{Math.round(food.calories_100g || 0)} kcal</span>
+                              <span className="fd-food-serving">(per 100 g)</span>
+                            </div>
+                          </button>
+                        ))
+                      ) : (
+                        <div className="fd-dropdown-empty">No matching USDA foods found.</div>
+                      )}
+                    </div>
                   )}
                 </div>
-                <button className="btn btn-secondary fd-add-btn" onClick={() => openAddModal(meal)} id={`fd-add-${meal}`}>
-                  + Add
-                </button>
-              </div>
 
-              {grouped[meal].length === 0 ? (
-                <div className="fd-empty-meal">
-                  No {meal} entries yet.{' '}
-                  <button className="fd-empty-add" onClick={() => openAddModal(meal)}>Add food</button>
-                </div>
-              ) : (
-                <div className="fd-entry-list">
-                  {grouped[meal].map((entry) => (
-                    <div key={entry.id} className="fd-entry" id={`fd-entry-${entry.id}`}>
-                      <div className="fd-entry-main">
-                        <div className="fd-entry-name">{entry.food_name}</div>
-                        <div className="fd-entry-meta">
-                          <span>{entry.quantity_g}g</span>
-                          {entry.calories != null && <span>• {Math.round(entry.calories)} kcal</span>}
-                          {entry.protein_g != null && <span>• P: {entry.protein_g}g</span>}
-                          {entry.carbs_g != null && <span>• C: {entry.carbs_g}g</span>}
-                          {entry.fat_g != null && <span>• F: {entry.fat_g}g</span>}
-                        </div>
-                        {entry.notes && <div className="fd-entry-notes">📝 {entry.notes}</div>}
-                      </div>
-                      <div className="fd-entry-actions">
-                        <button className="fd-action-btn fd-action-edit" onClick={() => openEditModal(entry)} title="Edit">✏️</button>
-                        <button className="fd-action-btn fd-action-delete" onClick={() => setDeleteId(entry.id)} title="Delete">🗑️</button>
-                      </div>
+                {/* Quantity + Unit + Add Button */}
+                <div className="fd-qty-col">
+                  <label className="fd-qty-label" htmlFor="fd-qty-input">Quantity</label>
+                  <div className="fd-qty-row">
+                    <input
+                      id="fd-qty-input"
+                      type="number"
+                      min="1"
+                      step="any"
+                      className="fd-qty-input"
+                      value={quantity}
+                      onChange={(e) => setQuantity(e.target.value)}
+                    />
+                    <select
+                      className="fd-unit-select"
+                      value={unit}
+                      onChange={(e) => {
+                        const nextUnit = e.target.value;
+                        setUnit(nextUnit);
+                        setQuantity(nextUnit === 'serving' ? 1 : 100);
+                      }}
+                      aria-label="Unit"
+                    >
+                      {UNIT_OPTIONS.map((u) => (
+                        <option key={u} value={u}>{u}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="submit"
+                      className="btn btn-primary fd-add-btn"
+                      disabled={!canSubmit}
+                    >
+                      {submitting ? 'Saving…' : editingId ? 'Save Changes' : '+ Add Food'}
+                    </button>
+                  </div>
+                  {selectedFood && previewGrams > 0 && (
+                    <div
+                      className="fd-qty-preview"
+                      style={{
+                        marginTop: '0.45rem',
+                        fontSize: '0.82rem',
+                        color: 'var(--text-secondary, #5a665a)',
+                        fontWeight: 500,
+                      }}
+                    >
+                      = {previewGrams} g &bull; {previewCalories} kcal
                     </div>
-                  ))}
+                  )}
                 </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* ── Add/Edit Modal ─────────────────────────────────────── */}
-      {showModal && (
-        <div className="fd-modal-overlay" onClick={closeModal}>
-          <div className="fd-modal glass-card fade-in" onClick={(e) => e.stopPropagation()} id="fd-modal">
-            <div className="fd-modal-header">
-              <h2>{editingEntry ? '✏️ Edit Food' : '🍽️ Add Food'}</h2>
-              <button className="fd-modal-close" onClick={closeModal}>✕</button>
-            </div>
-
-            {formError && (
-              <div className="fd-form-error">
-                <span>⚠️</span> {formError}
-              </div>
-            )}
-
-            {/* Nutrition Search UI (Only on Add, not Edit to keep it simple) */}
-            {!editingEntry && (
-              <div className="fd-search-section">
-                <form onSubmit={handleSearch} className="fd-search-form">
-                  <input
-                    type="text"
-                    placeholder="Search food database (e.g., Apple, Chicken)..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="fd-search-input"
-                  />
-                  <button type="submit" className="btn btn-secondary fd-search-btn" disabled={isSearching || !searchQuery.trim()}>
-                    {isSearching ? '🔍...' : 'Search'}
-                  </button>
-                </form>
-
-                {searchError && <div className="fd-search-error">{searchError}</div>}
-
-                {searchResults.length > 0 && (
-                  <div className="fd-search-results fade-in">
-                    {searchResults.map((res, i) => (
-                      <div key={i} className="fd-search-item" onClick={() => selectSearchResult(res)}>
-                        {res.image_url ? (
-                          <img src={res.image_url} alt={res.food_name} className="fd-search-img" />
-                        ) : (
-                          <div className="fd-search-img-placeholder">🍽️</div>
-                        )}
-                        <div className="fd-search-item-info">
-                          <div className="fd-search-item-name">{res.food_name}</div>
-                          <div className="fd-search-item-meta">
-                            100g • {Math.round(res.calories_100g)} kcal • P: {Math.round(res.protein_100g)}g
-                          </div>
-                        </div>
-                        <button className="fd-search-select">Select</button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                
-                {selectedNutrition && (
-                  <div className="fd-search-selected">
-                    <span style={{color: 'var(--accent-green)'}}>✓</span> Using data for: <strong>{selectedNutrition.food_name}</strong>
-                    <button type="button" className="fd-clear-selection" onClick={() => {
-                      setSelectedNutrition(null);
-                      setForm({ ...EMPTY_FORM, meal_type: form.meal_type });
-                    }}>Clear</button>
-                  </div>
-                )}
-                
-                <div className="fd-search-divider">
-                  <span>OR ENTER MANUALLY</span>
-                </div>
-              </div>
-            )}
-
-            <form onSubmit={handleFormSubmit} className="fd-form">
-              <div className="fd-form-row">
-                <div className="fd-form-field fd-form-field--wide">
-                  <label htmlFor="fd-food-name">Food Name *</label>
-                  <input
-                    type="text"
-                    id="fd-food-name"
-                    name="food_name"
-                    placeholder="e.g. Grilled Chicken Breast"
-                    value={form.food_name}
-                    onChange={handleFormChange}
-                    maxLength={255}
-                    autoFocus={!!editingEntry}
-                  />
-                </div>
-              </div>
-
-              <div className="fd-form-row">
-                <div className="fd-form-field">
-                  <label htmlFor="fd-quantity">Quantity (g) * {selectedNutrition && <span className="fd-auto-calc-hint">(Auto-calculates)</span>}</label>
-                  <input
-                    type="number"
-                    id="fd-quantity"
-                    name="quantity_g"
-                    min="0.1"
-                    max="10000"
-                    step="0.1"
-                    placeholder="e.g. 150"
-                    value={form.quantity_g}
-                    onChange={handleFormChange}
-                  />
-                </div>
-                <div className="fd-form-field">
-                  <label htmlFor="fd-meal-type">Meal Type *</label>
-                  <select id="fd-meal-type" name="meal_type" value={form.meal_type} onChange={handleFormChange}>
-                    {MEAL_TYPES.map((m) => (
-                      <option key={m} value={m}>
-                        {MEAL_ICONS[m]} {m.charAt(0).toUpperCase() + m.slice(1)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Nutrition fields */}
-              <div className="fd-form-section">
-                <h3 className="fd-form-section-title">Macronutrients {selectedNutrition && <span className="fd-auto-calc-hint">(Auto-calculated)</span>}</h3>
-                <div className="fd-form-grid">
-                  <div className="fd-form-field">
-                    <label htmlFor="fd-calories">Calories</label>
-                    <input type="number" id="fd-calories" name="calories" min="0" step="0.1" placeholder="kcal" value={form.calories} onChange={handleFormChange} />
-                  </div>
-                  <div className="fd-form-field">
-                    <label htmlFor="fd-protein">Protein (g)</label>
-                    <input type="number" id="fd-protein" name="protein_g" min="0" step="0.1" placeholder="g" value={form.protein_g} onChange={handleFormChange} />
-                  </div>
-                  <div className="fd-form-field">
-                    <label htmlFor="fd-carbs">Carbs (g)</label>
-                    <input type="number" id="fd-carbs" name="carbs_g" min="0" step="0.1" placeholder="g" value={form.carbs_g} onChange={handleFormChange} />
-                  </div>
-                  <div className="fd-form-field">
-                    <label htmlFor="fd-fat">Fat (g)</label>
-                    <input type="number" id="fd-fat" name="fat_g" min="0" step="0.1" placeholder="g" value={form.fat_g} onChange={handleFormChange} />
-                  </div>
-                  <div className="fd-form-field">
-                    <label htmlFor="fd-fiber">Fiber (g)</label>
-                    <input type="number" id="fd-fiber" name="fiber_g" min="0" step="0.1" placeholder="g" value={form.fiber_g} onChange={handleFormChange} />
-                  </div>
-                </div>
-              </div>
-
-              <div className="fd-form-section">
-                <h3 className="fd-form-section-title">Micronutrients <span className="fd-optional-label">(optional)</span></h3>
-                <div className="fd-form-grid">
-                  <div className="fd-form-field">
-                    <label htmlFor="fd-iron">Iron (mg)</label>
-                    <input type="number" id="fd-iron" name="iron_mg" min="0" step="0.01" placeholder="mg" value={form.iron_mg} onChange={handleFormChange} />
-                  </div>
-                  <div className="fd-form-field">
-                    <label htmlFor="fd-calcium">Calcium (mg)</label>
-                    <input type="number" id="fd-calcium" name="calcium_mg" min="0" step="0.1" placeholder="mg" value={form.calcium_mg} onChange={handleFormChange} />
-                  </div>
-                  <div className="fd-form-field">
-                    <label htmlFor="fd-vit-c">Vitamin C (mg)</label>
-                    <input type="number" id="fd-vit-c" name="vitamin_c_mg" min="0" step="0.1" placeholder="mg" value={form.vitamin_c_mg} onChange={handleFormChange} />
-                  </div>
-                  <div className="fd-form-field">
-                    <label htmlFor="fd-vit-d">Vitamin D (mcg)</label>
-                    <input type="number" id="fd-vit-d" name="vitamin_d_mcg" min="0" step="0.01" placeholder="mcg" value={form.vitamin_d_mcg} onChange={handleFormChange} />
-                  </div>
-                  <div className="fd-form-field">
-                    <label htmlFor="fd-vit-b12">Vitamin B12 (mcg)</label>
-                    <input type="number" id="fd-vit-b12" name="vitamin_b12_mcg" min="0" step="0.01" placeholder="mcg" value={form.vitamin_b12_mcg} onChange={handleFormChange} />
-                  </div>
-                  <div className="fd-form-field">
-                    <label htmlFor="fd-folate">Folate (mcg)</label>
-                    <input type="number" id="fd-folate" name="folate_mcg" min="0" step="0.1" placeholder="mcg" value={form.folate_mcg} onChange={handleFormChange} />
-                  </div>
-                </div>
-              </div>
-
-              {/* Notes */}
-              <div className="fd-form-field">
-                <label htmlFor="fd-notes">Notes</label>
-                <textarea id="fd-notes" name="notes" rows="2" placeholder="Any additional notes…" value={form.notes} onChange={handleFormChange} maxLength={500} />
-              </div>
-
-              <div className="fd-form-actions">
-                <button type="button" className="btn btn-secondary" onClick={closeModal}>Cancel</button>
-                <button type="submit" className="btn btn-primary" disabled={saving} id="fd-submit-btn">
-                  {saving ? 'Saving…' : editingEntry ? 'Update' : 'Add Food'}
-                </button>
               </div>
             </form>
+          ) : (
+            <div className="glass-card fd-card fd-readonly-banner">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span>Viewing past food log for <strong>{formattedDate}</strong> (read-only). Switch to today&apos;s date to log or edit meals.</span>
+            </div>
+          )}
+
+          {/* Entries Card */}
+          <div className="glass-card fd-card fd-entries-card">
+            <div className="fd-card-title-row">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <h2 className="fd-card-heading" style={{ marginBottom: 0 }}>
+                {isToday ? `Today's Entries (${activeMealLabel})` : `Entries — ${formattedDate} (${activeMealLabel})`}
+              </h2>
+            </div>
+
+            {loadingDay ? (
+              <p className="fd-empty-state">Loading entries…</p>
+            ) : currentMealEntries.length > 0 ? (
+              <div className="fd-table-wrap">
+                <table className="fd-table">
+                  <thead>
+                    <tr>
+                      <th>Food Item</th>
+                      <th>Quantity</th>
+                      <th>Calories</th>
+                      {isToday && <th className="fd-th-actions">Actions</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {currentMealEntries.map((entry) => (
+                      <tr key={entry.id}>
+                        <td className="fd-td-name">{entry.food_name}</td>
+                        <td>{entry.quantity_g} g</td>
+                        <td>{Math.round(entry.calories || 0)} kcal</td>
+                        {isToday && (
+                          <td className="fd-td-actions">
+                            <button
+                              type="button"
+                              className="fd-icon-btn"
+                              onClick={() => handleEditEntry(entry)}
+                              aria-label={`Edit ${entry.food_name}`}
+                            >
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                              </svg>
+                            </button>
+                            <button
+                              type="button"
+                              className="fd-icon-btn fd-icon-btn--danger"
+                              onClick={() => handleDeleteEntry(entry.id)}
+                              aria-label={`Delete ${entry.food_name}`}
+                            >
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                              </svg>
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                <div className="fd-meal-total">
+                  <span>Total ({activeMealLabel}):</span>
+                  <strong>{mealTotalCalories} kcal</strong>
+                </div>
+              </div>
+            ) : (
+              <p className="fd-empty-state">No entries logged for {activeMealLabel.toLowerCase()} yet.</p>
+            )}
           </div>
         </div>
-      )}
 
-      {/* ── Delete Confirm Modal ───────────────────────────────── */}
-      {deleteId && (
-        <div className="fd-modal-overlay" onClick={() => setDeleteId(null)}>
-          <div className="fd-modal fd-modal--small glass-card fade-in" onClick={(e) => e.stopPropagation()} id="fd-delete-modal">
-            <div className="fd-delete-content">
-              <span style={{ fontSize: '2.5rem' }}>🗑️</span>
-              <h3>Delete Entry?</h3>
-              <p>This action cannot be undone.</p>
-              <div className="fd-delete-actions">
-                <button className="btn btn-secondary" onClick={() => setDeleteId(null)}>Cancel</button>
-                <button className="btn fd-delete-confirm" onClick={confirmDelete} disabled={deleting}>
-                  {deleting ? 'Deleting…' : 'Delete'}
-                </button>
+        {/* Right Column */}
+        <div className="fd-right-col fade-in fade-in-delay-2">
+          {/* Daily Nutrition Progress Card */}
+          <div className="glass-card fd-card">
+            <div className="fd-card-title-row">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <h2 className="fd-card-heading" style={{ marginBottom: 0 }}>Daily Nutrition Progress</h2>
+            </div>
+
+            <div className="fd-progress-body">
+              <div className="fd-ring-wrap">
+                <svg className="fd-ring-svg" width="132" height="132" viewBox="0 0 132 132">
+                  <circle
+                    className="fd-ring-bg"
+                    cx="66"
+                    cy="66"
+                    r={ringRadius}
+                    strokeWidth="10"
+                    fill="none"
+                  />
+                  <circle
+                    className="fd-ring-fill"
+                    cx="66"
+                    cy="66"
+                    r={ringRadius}
+                    strokeWidth="10"
+                    fill="none"
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={ringOffset}
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <div className="fd-ring-center">
+                  <div className="fd-ring-kcal">{Math.round(consumed.calories || 0).toLocaleString()} kcal</div>
+                  <div className="fd-ring-target">of {Math.round(targets.calories || 0).toLocaleString()} kcal</div>
+                  <div className="fd-ring-pct">({Math.round(progressPct.calories || 0)}%)</div>
+                </div>
+              </div>
+
+              <div className="fd-macro-bars">
+                <div className="fd-macro-item">
+                  <div className="fd-macro-header">
+                    <span>Protein</span>
+                    <span><strong>{consumed.protein_g || 0} g</strong> / {targets.protein_g || 0} g</span>
+                  </div>
+                  <div className="fd-macro-track">
+                    <div className="fd-macro-fill fd-macro-fill--protein" style={{ width: `${proteinBarPct}%` }} />
+                  </div>
+                </div>
+
+                <div className="fd-macro-item">
+                  <div className="fd-macro-header">
+                    <span>Carbs</span>
+                    <span><strong>{consumed.carbs_g || 0} g</strong> / {targets.carbs_g || 0} g</span>
+                  </div>
+                  <div className="fd-macro-track">
+                    <div className="fd-macro-fill fd-macro-fill--carbs" style={{ width: `${carbsBarPct}%` }} />
+                  </div>
+                </div>
+
+                <div className="fd-macro-item">
+                  <div className="fd-macro-header">
+                    <span>Fat</span>
+                    <span><strong>{consumed.fat_g || 0} g</strong> / {targets.fat_g || 0} g</span>
+                  </div>
+                  <div className="fd-macro-track">
+                    <div className="fd-macro-fill fd-macro-fill--fat" style={{ width: `${fatBarPct}%` }} />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
+
+          {/* Daily Nutrient Intake */}
+          <div className="glass-card fd-card">
+            <div className="fd-card-title-row">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <h2 className="fd-card-heading" style={{ marginBottom: 0 }}>
+                {isToday ? 'Daily Nutrient Intake (Today)' : `Daily Nutrient Intake (${formattedDate})`}
+              </h2>
+            </div>
+
+            <div className="fd-table-wrap">
+              <table className="fd-table fd-intake-table">
+                <thead>
+                  <tr>
+                    <th>Nutrient</th>
+                    <th>Intake</th>
+                    <th>Daily Goal</th>
+                    <th>Progress</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {INTAKE_ROWS.map((row) => {
+                    const intakeVal = consumed[row.key] || 0;
+                    const goalVal = targets[row.key] || 0;
+                    const pctVal = Math.round(progressPct[row.key] || 0);
+                    return (
+                      <tr key={row.key}>
+                        <td className="fd-td-name">{row.label}</td>
+                        <td>{row.roundInt ? Math.round(intakeVal).toLocaleString() : intakeVal} {row.unit}</td>
+                        <td>{row.roundInt ? Math.round(goalVal).toLocaleString() : goalVal} {row.unit}</td>
+                        <td><span className="fd-pct-badge">{pctVal}%</span></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Your Health Goal Callout */}
+          <div className="glass-card fd-goal-callout">
+            <div className="fd-goal-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <circle cx="12" cy="12" r="6" />
+                <circle cx="12" cy="12" r="2" />
+              </svg>
+            </div>
+            <div>
+              <div className="fd-goal-title">Your Health Goal</div>
+              <div className="fd-goal-text">{healthGoalText}</div>
+            </div>
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

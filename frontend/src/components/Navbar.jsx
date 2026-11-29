@@ -1,15 +1,41 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './Navbar.css';
 
 /**
- * Navbar — responsive top navigation with auth-aware links.
+ * Navbar — responsive top navigation with auth-aware links and mobile drawer.
  */
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Close mobile drawer on route transition
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  // Close mobile drawer on Escape key or resize to desktop
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    const handleResize = () => {
+      if (window.innerWidth > 920) setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [mobileMenuOpen]);
 
   const handleLogout = () => {
+    setMobileMenuOpen(false);
     logout();
     navigate('/login');
   };
@@ -25,7 +51,20 @@ export default function Navbar() {
           </div>
         </NavLink>
 
-        <div className="navbar-links">
+        {/* Mobile Hamburger Toggle Button */}
+        <button
+          className={`mobile-menu-toggle ${mobileMenuOpen ? 'open' : ''}`}
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          aria-label="Toggle navigation menu"
+          id="mobile-nav-toggle"
+        >
+          <span className="hamburger-bar"></span>
+          <span className="hamburger-bar"></span>
+          <span className="hamburger-bar"></span>
+        </button>
+
+        {/* Desktop & Mobile Slide-down Links */}
+        <div className={`navbar-links ${mobileMenuOpen ? 'mobile-open' : ''}`} id="navbar-links-container">
           {isAuthenticated ? (
             <>
               <NavLink to="/" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} id="nav-dashboard" end>
@@ -60,9 +99,11 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <NavLink to="/login" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} id="nav-login">
-                Login
-              </NavLink>
+              {location.pathname !== '/login' && (
+                <NavLink to="/login" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} id="nav-login">
+                  Login
+                </NavLink>
+              )}
               <NavLink to="/register" className="nav-link nav-register-btn" id="nav-register">
                 Sign Up
               </NavLink>

@@ -91,6 +91,16 @@ def generate_7_day_plan(
                 "reason": f"Rich in {nutrient_name.replace('_', ' ').title()}",
             }
 
+        # Dynamic calorie scaling to match user's target calories
+        raw_template_cal = breakfast["calories"] + lunch["calories"] + dinner["calories"] + snack["calories"]
+        scale_factor = (calorie_target / raw_template_cal) if raw_template_cal > 0 else 1.0
+
+        # Scale meal calories and round to nearest 10
+        breakfast["calories"] = round((breakfast["calories"] * scale_factor) / 10) * 10
+        lunch["calories"] = round((lunch["calories"] * scale_factor) / 10) * 10
+        dinner["calories"] = round((dinner["calories"] * scale_factor) / 10) * 10
+        snack["calories"] = round((snack["calories"] * scale_factor) / 10) * 10
+
         daily_calories = breakfast["calories"] + lunch["calories"] + dinner["calories"] + snack["calories"]
 
         days.append({

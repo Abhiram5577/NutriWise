@@ -20,10 +20,16 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://localhost:5173",   # Vite dev server (frontend)
+        "http://localhost:3000",   # Alternate dev port
+        "http://localhost:8001",   # Backend (server-to-server proxy)
+        "http://127.0.0.1:8001",
+        "http://127.0.0.1:5173",
+    ],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 predictor = None

@@ -29,10 +29,14 @@ def create_profile(data: HealthProfileCreate, current_user: User = Depends(get_c
         raise HTTPException(status_code=409, detail="Health profile already exists. Use PUT to update.")
 
     profile = HealthProfile(user_id=current_user.id, **data.model_dump())
-    db.add(profile)
-    db.commit()
-    db.refresh(profile)
-    return profile
+    try:
+        db.add(profile)
+        db.commit()
+        db.refresh(profile)
+        return profile
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to create health profile: {str(exc)}")
 
 
 @router.put("/", response_model=HealthProfileResponse)
@@ -46,6 +50,10 @@ def update_profile(data: HealthProfileUpdate, current_user: User = Depends(get_c
     for field, value in update_data.items():
         setattr(profile, field, value)
 
-    db.commit()
-    db.refresh(profile)
-    return profile
+    try:
+        db.commit()
+        db.refresh(profile)
+        return profile
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to update health profile: {str(exc)}")
