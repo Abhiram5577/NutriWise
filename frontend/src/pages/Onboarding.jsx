@@ -7,78 +7,26 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createHealthProfile, updateHealthProfile } from '../api/healthProfile';
 import { useAuth } from '../context/AuthContext';
+import { LeafLogo } from '../components/Navbar';
+import InfoTooltip from '../components/InfoTooltip';
+import {
+  DIETARY_PREFERENCES,
+  COMMON_ALLERGENS,
+  HEALTH_GOALS_OPTIONS,
+  ACTIVITY_LEVELS,
+  GENDERS,
+  SMOKING_OPTIONS,
+  PREGNANCY_OPTIONS,
+  CUISINE_OPTIONS,
+  combineHealthGoal,
+} from '../constants/healthOptions';
 import './Onboarding.css';
 
 const STEPS = [
-  { id: 1, title: 'Biometrics', subtitle: 'Your physical baseline for metabolic & BMI calculations' },
-  { id: 2, title: 'Diet & Goals', subtitle: 'Your dietary framework and primary health objective' },
-  { id: 3, title: 'Lifestyle & Cuisine', subtitle: 'Optional preferences to tailor local meal suggestions' },
-  { id: 4, title: 'Allergies & Notes', subtitle: 'Optional exclusions and medical context' },
-];
-
-const GENDERS = [
-  { value: 'male', label: 'Male' },
-  { value: 'female', label: 'Female' },
-  { value: 'other', label: 'Other' },
-  { value: 'prefer_not_to_say', label: 'Prefer not to say' },
-];
-
-const DIETARY_PREFERENCES = [
-  'omnivore', 'vegetarian', 'vegan', 'pescatarian',
-  'keto', 'paleo', 'gluten_free', 'dairy_free', 'other',
-];
-
-const HEALTH_GOALS_OPTIONS = [
-  'Weight Gain',
-  'Weight Loss',
-  'Muscle Building',
-  'Maintaining Weight',
-];
-
-const ACTIVITY_LEVELS = [
-  { value: 'sedentary', label: 'Sedentary', desc: 'Little or no exercise' },
-  { value: 'light', label: 'Light', desc: '1-3 days/week' },
-  { value: 'moderate', label: 'Moderate', desc: '3-5 days/week' },
-  { value: 'active', label: 'Active', desc: '6-7 days/week' },
-  { value: 'very_active', label: 'Very Active', desc: 'Intense daily exercise' },
-];
-
-const CUISINE_OPTIONS = [
-  'Any / Diverse',
-  'Indian',
-  'Mediterranean',
-  'Asian',
-  'Mexican',
-  'Italian',
-  'Middle Eastern',
-  'American',
-];
-
-const SMOKING_OPTIONS = [
-  { value: 'non_smoker', label: 'Non-Smoker' },
-  { value: 'former_smoker', label: 'Former Smoker' },
-  { value: 'occasional', label: 'Occasional Smoker' },
-  { value: 'regular', label: 'Regular Smoker' },
-];
-
-const PREGNANCY_OPTIONS = [
-  { value: 'not_pregnant', label: 'Not Pregnant' },
-  { value: 'pregnant_first_trimester', label: 'Pregnant (1st Trimester)' },
-  { value: 'pregnant_second_trimester', label: 'Pregnant (2nd Trimester)' },
-  { value: 'pregnant_third_trimester', label: 'Pregnant (3rd Trimester)' },
-  { value: 'postpartum_lactating', label: 'Postpartum / Breastfeeding' },
-];
-
-const COMMON_ALLERGIES = [
-  'Peanuts',
-  'Tree Nuts',
-  'Dairy / Lactose',
-  'Eggs',
-  'Wheat / Gluten',
-  'Soy',
-  'Shellfish',
-  'Fish',
-  'Sesame',
+  { id: 1, short: 'Biometrics', title: 'Physical Baseline', subtitle: 'Your measurements power personalized calorie and BMI targets.' },
+  { id: 2, short: 'Diet & Goals', title: 'Diet & Health Goals', subtitle: 'Choose your eating pattern and primary wellness objective.' },
+  { id: 3, short: 'Lifestyle', title: 'Lifestyle & Cuisine', subtitle: 'Optional context to fine-tune energy and local meal ideas.' },
+  { id: 4, short: 'Allergies', title: 'Allergies & Medical Context', subtitle: 'Optional exclusions so every recommendation stays safe.' },
 ];
 
 export default function Onboarding() {
@@ -208,17 +156,13 @@ export default function Onboarding() {
     setSaving(true);
     setError('');
 
-    const combinedGoals = goalCustomNote.trim()
-      ? `${selectedGoal}; ${goalCustomNote.trim()}`
-      : selectedGoal;
-
     const payload = {
       age: parseInt(form.age, 10),
       gender: form.gender,
       height_cm: parseFloat(form.height_cm),
       weight_kg: parseFloat(form.weight_kg),
       dietary_preference: form.dietary_preference,
-      health_goals: combinedGoals,
+      health_goals: combineHealthGoal(selectedGoal, goalCustomNote),
       activity_level: form.activity_level || null,
       cuisine_preference: form.cuisine_preference || null,
       smoking_status: form.smoking_status || null,
@@ -252,16 +196,37 @@ export default function Onboarding() {
   const progressPercent = (step / STEPS.length) * 100;
 
   return (
-    <div className="page-container">
+    <div className="ob-shell">
       <div className="onboarding-wrapper fade-in">
-        <div className="onboarding-card glass-card">
-          {/* Progress Header */}
+        <div className="ob-brand-header">
+          <div className="ob-brand-row">
+            <LeafLogo size={32} />
+            <span className="ob-brand-wordmark">NutriWise</span>
+          </div>
+          <p className="ob-brand-tagline">Quick personalized setup before your first assessment</p>
+        </div>
+
+        <div className="nw-card onboarding-card">
+          {/* Stepper Pills & Progress Track */}
           <div className="onboarding-progress-header">
-            <div className="onboarding-step-meta">
-              <span className="onboarding-step-badge">Step {step} of {STEPS.length}</span>
-              <span className="onboarding-step-name">{currentStepMeta.title}</span>
+            <div className="ob-stepper-pills">
+              {STEPS.map((s) => (
+                <div
+                  key={s.id}
+                  className={`ob-stepper-pill ${s.id === step ? 'active' : s.id < step ? 'done' : ''}`}
+                >
+                  <span className="ob-stepper-num">{s.id < step ? '✓' : s.id}</span>
+                  <span>{s.short}</span>
+                </div>
+              ))}
             </div>
-            <div className="onboarding-progress-track" role="progressbar" aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100}>
+            <div
+              className="onboarding-progress-track"
+              role="progressbar"
+              aria-valuenow={progressPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
               <div className="onboarding-progress-fill" style={{ width: `${progressPercent}%` }} />
             </div>
           </div>
@@ -272,7 +237,7 @@ export default function Onboarding() {
           </div>
 
           {error && (
-            <div className="onboarding-error" id="onboarding-error">
+            <div className="onboarding-error" id="onboarding-error" role="alert">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="8" x2="12" y2="12" />
@@ -344,7 +309,7 @@ export default function Onboarding() {
 
                 {bmi && (
                   <div className="onboarding-bmi-preview">
-                    <span>Estimated BMI:</span>
+                    <span>Estimated BMI</span>
                     <strong>{bmi} kg/m²</strong>
                   </div>
                 )}
@@ -355,12 +320,18 @@ export default function Onboarding() {
             {step === 2 && (
               <div className="onboarding-step-content fade-in">
                 <div className="onboarding-field">
-                  <label htmlFor="ob-diet">Dietary Preference <span className="req-mark">*</span></label>
+                  <label htmlFor="ob-diet">
+                    Dietary Preference <span className="req-mark">*</span>
+                    <InfoTooltip
+                      title="Dietary preference filtering"
+                      text="Determines which whole foods and meal recipes appear in your 7-Day Meal Planner and Food Recommendations."
+                    />
+                  </label>
                   <select id="ob-diet" name="dietary_preference" value={form.dietary_preference} onChange={handleChange}>
                     <option value="">Select preference</option>
                     {DIETARY_PREFERENCES.map((d) => (
-                      <option key={d} value={d}>
-                        {d.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                      <option key={d.value} value={d.value}>
+                        {d.label}
                       </option>
                     ))}
                   </select>
@@ -404,7 +375,13 @@ export default function Onboarding() {
             {step === 3 && (
               <div className="onboarding-step-content fade-in">
                 <div className="onboarding-field">
-                  <label>Activity Level (Optional)</label>
+                  <label>
+                    Activity Level (Optional)
+                    <InfoTooltip
+                      title="Activity level impact"
+                      text="Adjusts your daily calorie target (TDEE) and protein/micronutrient requirements."
+                    />
+                  </label>
                   <div className="onboarding-activity-grid">
                     {ACTIVITY_LEVELS.map((level) => (
                       <button
@@ -418,7 +395,7 @@ export default function Onboarding() {
                           }))
                         }
                       >
-                        <span className="onboarding-activity-label">{level.label}</span>
+                        <span className="onboarding-activity-label">{level.shortLabel}</span>
                         <span className="onboarding-activity-desc">{level.desc}</span>
                       </button>
                     ))}
@@ -465,9 +442,15 @@ export default function Onboarding() {
             {step === 4 && (
               <div className="onboarding-step-content fade-in">
                 <div className="onboarding-field">
-                  <label>Allergies &amp; Intolerances (Optional)</label>
+                  <label>
+                    Allergies &amp; Intolerances (Optional)
+                    <InfoTooltip
+                      title="Allergy exclusion rules"
+                      text="Selected allergens are strictly excluded from all generated meal plans and food recommendations."
+                    />
+                  </label>
                   <div className="onboarding-chip-grid">
-                    {COMMON_ALLERGIES.map((item) => {
+                    {COMMON_ALLERGENS.map((item) => {
                       const active = selectedAllergies.includes(item);
                       return (
                         <button
@@ -517,7 +500,7 @@ export default function Onboarding() {
                     id="ob-medical"
                     name="medical_conditions"
                     rows="3"
-                    placeholder="e.g. Type 2 Diabetes, Hypertension (you can also update this later)"
+                    placeholder="e.g. Type 2 Diabetes, Thyroid, Anemia (you can also update this later)"
                     value={form.medical_conditions}
                     onChange={handleChange}
                     maxLength={500}
@@ -557,7 +540,7 @@ export default function Onboarding() {
                     onClick={handleNext}
                     id="onboarding-proceed-btn"
                   >
-                    Proceed
+                    Continue →
                   </button>
                 ) : (
                   <button

@@ -39,14 +39,17 @@ class FoodDiaryEntry(Base):
     fat_g = Column(Float, nullable=True)
     fiber_g = Column(Float, nullable=True)
 
-    # Micronutrients
+    # Micronutrients (all 10 target micronutrients)
     vitamin_a_mcg = Column(Float, nullable=True)
     vitamin_c_mg = Column(Float, nullable=True)
-    vitamin_d_mcg = Column(Float, nullable=True)   # NEW
-    vitamin_b12_mcg = Column(Float, nullable=True)  # NEW
-    folate_mcg = Column(Float, nullable=True)       # NEW
+    vitamin_d_mcg = Column(Float, nullable=True)
+    vitamin_b12_mcg = Column(Float, nullable=True)
+    folate_mcg = Column(Float, nullable=True)
     calcium_mg = Column(Float, nullable=True)
     iron_mg = Column(Float, nullable=True)
+    magnesium_mg = Column(Float, nullable=True)
+    zinc_mg = Column(Float, nullable=True)
+    vitamin_b6_mg = Column(Float, nullable=True)
 
     logged_at = Column(DateTime, default=utc_now)
 

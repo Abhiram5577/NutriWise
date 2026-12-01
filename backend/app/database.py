@@ -26,7 +26,14 @@ Base = declarative_base()
 def _create_engine_with_fallback(primary_url: str, connect_args: dict):
     """Attempt connecting to primary PostgreSQL; fallback to local SQLite for development if unreachable."""
     try:
-        eng = create_engine(primary_url, pool_pre_ping=True, connect_args=connect_args)
+        eng = create_engine(
+            primary_url,
+            pool_pre_ping=True,
+            pool_size=20,
+            max_overflow=30,
+            pool_timeout=30,
+            connect_args=connect_args,
+        )
         with eng.connect() as conn:
             conn.execute(text("SELECT 1"))
         return eng, primary_url

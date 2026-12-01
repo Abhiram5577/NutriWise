@@ -2,7 +2,7 @@
 import io
 import re
 from typing import Any, Dict, List
-from datetime import date
+from datetime import date, timedelta
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pypdf import PdfReader
 from sqlalchemy.orm import Session
@@ -156,6 +156,16 @@ async def parse_lab_report_pdf(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Uploaded PDF file is empty.",
         )
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="PDF file exceeds the 10 MB size limit.",
+        )
+    if not content[:5].startswith(b"%PDF-"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid PDF file format.",
+        )
 
     try:
         reader = PdfReader(io.BytesIO(content))
@@ -184,11 +194,16 @@ async def parse_lab_report_pdf(
 
 def _validate_test_date(test_date: date, current_user: User) -> None:
     today = date.today()
-    signup_date = current_user.created_at.date() if current_user.created_at else today
-    if test_date < signup_date or test_date > today:
+    min_historical = today - timedelta(days=365 * 5)
+    if test_date > today:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Test date must be between {signup_date} and {today}.",
+            detail=f"Test date cannot be in the future (today is {today}).",
+        )
+    if test_date < min_historical:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Test date cannot be older than 5 years ({min_historical}).",
         )
 
 
@@ -258,8 +273,7 @@ def update_lab_result(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Update an existing lab result (allowed for today's records only; only value/date/notes editable)."""
-    today = date.today()
+    """Update an existing lab result (value, unit, test_date, reference_range, or notes)."""
     result = (
         db.query(LabResult)
         .filter(LabResult.id == result_id, LabResult.user_id == current_user.id)
@@ -268,16 +282,25 @@ def update_lab_result(
     if not result:
         raise HTTPException(status_code=404, detail="Lab result not found")
 
-    if abs((today - result.test_date).days) > 1 or (data.test_date is not None and abs((today - data.test_date).days) > 1):
+    if data.test_date is not None:
+        _validate_test_date(data.test_date, current_user)
+    if data.result_value is not None and data.result_value < 0:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only today's blood test records can be modified.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Result value cannot be negative.",
         )
 
-    allowed_fields = {"result_value", "test_date", "notes"}
+    allowed_fields = {"result_value", "unit", "test_date", "reference_range", "notes"}
     update_data = data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         if field in allowed_fields:
+            if isinstance(value, str):
+                value = value.strip() or None
+                if field == "unit" and not value:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Unit cannot be empty.",
+                    )
             setattr(result, field, value)
 
     try:

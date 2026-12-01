@@ -1,11 +1,11 @@
-import client from './client';
+/**
+ * Longitudinal Progress API — 4, 8, and 12-week deficiency risk and adherence tracking.
+ */
+import apiClient from './client';
 
-export const progressApi = {
-  getMe: async (asOf = null) => {
-    const params = asOf ? { as_of: asOf } : {};
-    const response = await client.get('/api/progress/me', { params });
-    return response.data;
-  },
-};
-
-export default progressApi;
+export async function getLongitudinalProgress(weeks = 12) {
+  const response = await apiClient.get('/api/progress/longitudinal', {
+    params: { weeks },
+  });
+  return response.data;
+}

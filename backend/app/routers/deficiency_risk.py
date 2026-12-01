@@ -80,7 +80,7 @@ def list_assessment_history(
         db.query(DeficiencyAssessment)
         .filter(DeficiencyAssessment.user_id == current_user.id)
         .order_by(DeficiencyAssessment.created_at.desc(), DeficiencyAssessment.id.desc())
-        .limit(20)
+        .limit(10)
         .all()
     )
     return [

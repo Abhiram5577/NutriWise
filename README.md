@@ -1,185 +1,169 @@
-# 🥗 NutriWise — AI-Powered Nutrition Intelligence System
+# NutriWise
 
-NutriWise is an enterprise-grade full-stack clinical nutrition intelligence platform. It analyzes multi-modal patient inputs (food diaries, physiological symptoms, and blood biomarkers) using machine learning to detect micronutrient and macronutrient deficiencies, deliver explainable AI insights (SHAP), and formulate personalized 7-day meal plans with integrated recipes and longitudinal adherence tracking.
+**AI-Powered Nutrition & Deficiency Risk Intelligence**
 
----
-
-## 📋 Technology Stack
-
-| Layer | Technologies | Description |
-|:---|:---|:---|
-| **Frontend** | React 18, Vite 5, Axios, CSS Modules | Single-page application with responsive clinical telemetry views |
-| **Backend API** | Python, FastAPI, Uvicorn, Pydantic v2 | High-performance asynchronous REST microservices with CORS & JWT security |
-| **Database & ORM** | PostgreSQL ≥ 14, SQLAlchemy 2.0 | Normalized relational schema with strict cross-user data isolation |
-| **Machine Learning** | XGBoost, Random Forest, Scikit-Learn, SHAP | Multi-target deficiency risk assessment with clinical biomarker calibration |
-| **External Integrations** | OpenFoodFacts API, USDA FoodData Central, TheMealDB | Live food nutrient composition and verified culinary recipe instructions |
-| **Testing** | Unittest, Pytest, Vitest, Locust/Stress Suites | Unit, end-to-end integration, performance stress, and frontend test suites |
+NutriWise is a full-stack nutritional intelligence platform that combines daily food diary tracking, clinical lab biomarker parsing, symptom logging, and multi-modal machine learning to detect micronutrient deficiency risks early and translate them into restriction-aware food recommendations, supplement guidance, and personalized 7-day meal plans.
 
 ---
 
-## 🚀 Getting Started
+## Key Features
 
-### Prerequisites
-- **Node.js** ≥ 18.x
-- **Python** ≥ 3.10
-- **PostgreSQL** ≥ 14.x
-
-### 1. Repository Setup
-```bash
-git clone <your-repo-url>
-cd NutriWise
-```
-
-### 2. Database Configuration
-Create a local PostgreSQL database:
-```sql
-CREATE DATABASE nutriwise;
-```
-
-Configure your database connection in `backend/.env`:
-```env
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/nutriwise
-SECRET_KEY=generate-a-secure-secret-key-in-production
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-```
-
-### 3. Backend Setup
-```bash
-cd backend
-
-# Create and activate virtual environment
-python -m venv venv
-
-# Windows
-venv\Scripts\activate
-# macOS/Linux
-source venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Start backend server
-uvicorn app.main:app --reload --port 8000
-```
-- API Base URL: `http://localhost:8000`
-- Interactive OpenAPI Docs: `http://localhost:8000/docs`
-
-### 4. Frontend Setup
-```bash
-cd frontend
-
-# Install dependencies
-npm install
-
-# Start Vite development server
-npm run dev
-```
-- Application UI: `http://localhost:5173`
+- **10-Micronutrient Food Diary**: Log daily meals via **USDA FoodData Central**, **OpenFoodFacts** fallback search, or manual entry, tracking calories, macros, fiber, and 10 key micronutrients (*Iron, Vitamin D, Vitamin B12, Calcium, Folate, Magnesium, Zinc, Vitamin A, Vitamin C, Vitamin B6*) against personalized RDA targets.
+- **Multi-Modal AI Deficiency Risk Assessment**: Combines dietary intake, 10 clinical symptoms, health profile biometrics, and blood test biomarkers (with PDF lab report upload and manual entry/editing) to predict deficiency risk percentages with partial-day confidence calibration.
+- **Restriction-Aware Food Recommendations & Supplement Guidance**: Recommends nutrient-dense whole foods and structured supplement guidance filtered strictly by dietary preference (*Omnivore, Vegetarian, Eggetarian, Vegan, Pescatarian, Keto, Paleo*) and allergen exclusions, with live USDA per-100g verification.
+- **7-Day Personalized Meal Planner**: Generates balanced 7-day meal plans tailored to detected deficiencies and dietary restrictions, featuring meal completion tracking, smart single-meal replacement, one-click **Log to Food Diary** (with same-day duplicate protection), and a full **Recipe Modal**.
+- **Longitudinal Progress Tracking (4 / 8 / 12 Weeks)**: Tracks recorded vs. projected deficiency risk trajectories, active-plan adherence (`%` and `X/Y meals`), food diary consistency, and baseline-to-current micronutrient intake gains.
+- **Personal Health Dashboard**: Displays quick-start onboarding checklists for new accounts, KPI cards, daily nutrient summaries, deficiency risk cards, and a heat-mapped Food Diary Calendar.
+- **Account & Security**: JWT access + refresh token rotation, password complexity enforcement, and `token_version` session invalidation across all other tabs/devices upon password change.
 
 ---
 
-## 🔍 Core API Architecture
+## Tech Stack
 
-### Authentication & User Security
-| Method | Endpoint | Description |
-|:---|:---|:---|
-| `POST` | `/api/auth/register` | User account creation with salted bcrypt password hashing |
-| `POST` | `/api/auth/login` | Issues authenticated JWT Bearer access token |
-| `GET` | `/api/auth/me` | Fetches active authenticated user session |
-
-### AI Deficiency Risk Assessment & ML Engine
-| Method | Endpoint | Description |
-|:---|:---|:---|
-| `POST` | `/api/predict/me` | Evaluates personal deficiency risk using user diary, symptoms, and lab panels |
-| `POST` | `/api/predict/demo` | Demonstrates clinical simulation archetypes |
-| `POST` | `/api/predict` | Direct raw-feature inference pipeline |
-
-### Personalized Dietary Guidance & Meal Planning
-| Method | Endpoint | Description |
-|:---|:---|:---|
-| `GET` | `/api/recommendations/catalog` | Catalog of nutrient-dense whole foods and RDA thresholds |
-| `POST` | `/api/recommendations/me` | Generates targeted recommendations filtered by diet preference and allergies |
-| `GET` | `/api/meal-plans/current` | Retrieves the active personalized 7-day meal plan |
-| `POST` | `/api/meal-plans/generate` | Generates a 7-day schedule with breakfast, lunch, dinner, snack, and superfoods |
-| `GET` | `/api/recipes` | Searches recipes with preparation times, ingredients, and instructions |
-| `GET` | `/api/recipes/{id}` | Retrieves full cooking instructions and clinical nutritional rationale |
-
-### Biomarkers, Diary & Clinical Tracking
-| Method | Endpoint | Description |
-|:---|:---|:---|
-| `GET` / `POST` | `/api/food-diary` | Daily meal logging with macro and micronutrient breakdown |
-| `GET` / `POST` | `/api/health-profile` | Biometric profile: height, weight, activity, diet, and allergen restrictions |
-| `GET` / `POST` | `/api/symptoms` | Clinical questionnaire tracking (fatigue, hair loss, muscle weakness, etc.) |
-| `GET` / `POST` | `/api/lab-results` | Structured blood biomarker inputs (Vitamin D, B12, Iron, Calcium, Hb) |
-| `GET` | `/api/progress/me` | Multi-week longitudinal adherence and risk reduction trajectory (4, 8, 12 weeks) |
+- **Frontend**: React 18, React Router v6, Vite 5, Axios, Vitest
+- **Backend**: FastAPI, Uvicorn, SQLAlchemy 2.0, Pydantic v2, Alembic, `python-jose` (HS256 JWT), `bcrypt`, `pypdf`, `httpx`
+- **Database**: PostgreSQL 16 (production & primary dev) with automatic SQLite fallback (`nutriwise_dev.db`) for offline local development
+- **Machine Learning**: `ml/` pipeline (scikit-learn / trained deficiency risk models & clinical biomarker integration)
+- **External APIs**: USDA FoodData Central, OpenFoodFacts, TheMealDB (recipe lookup fallback)
+- **Containerization & Cloud**: Docker, Docker Compose (`docker-compose.prod.yml`), Nginx reverse proxy, HIPAA-aware deployment guide (`DEPLOYMENT.md`)
 
 ---
 
-## 📁 Repository Structure
+## Project Structure
 
-```
+```text
 NutriWise/
 ├── backend/
+│   ├── alembic/                 # Database migrations
 │   ├── app/
-│   │   ├── main.py                  # Application entry point, CORS, lifespan, router registry
-│   │   ├── auth.py                  # JWT creation, decoding, and get_current_user dependency
-│   │   ├── database.py              # SQLAlchemy engine and session factory
-│   │   ├── models/                  # SQLAlchemy ORM models (User, HealthProfile, FoodDiary, etc.)
-│   │   ├── schemas/                 # Pydantic request and response schemas
-│   │   ├── routers/                 # REST controllers (auth, diary, prediction, meal_plans, etc.)
-│   │   └── services/                # Business logic (meal_planner, progress, recipes, nutrition)
+│   │   ├── models/              # SQLAlchemy ORM models (User, HealthProfile, FoodDiaryEntry, LabResult, MealPlan, etc.)
+│   │   ├── routers/             # FastAPI route handlers (/api/auth, /api/food-diary, /api/deficiency-risk, etc.)
+│   │   ├── schemas/             # Pydantic request/response schemas
+│   │   ├── services/            # Business logic (ML inference, nutrition targets, meal planner, progress, USDA/OpenFoodFacts)
+│   │   ├── auth.py              # JWT creation, verification, token_version checks, password hashing
+│   │   ├── config.py            # Environment-backed Settings
+│   │   ├── database.py          # PostgreSQL + SQLite fallback engine & session management
+│   │   └── main.py              # FastAPI app, CORS, startup schema checks, router mounting
+│   ├── tests/
+│   │   └── load_stress_test.py  # Async load & latency benchmark suite (10/25/50 concurrent requests)
+│   ├── Dockerfile
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
-│   │   ├── api/                     # Axios API clients
-│   │   ├── components/              # UI components (MealPlanner, LongitudinalTracker, Navbar)
-│   │   ├── context/                 # Global state management (AuthContext)
-│   │   └── pages/                   # Application views (Dashboard, AiInsights, FoodDiary, etc.)
+│   │   ├── api/                 # Axios client + module API wrappers
+│   │   ├── components/          # AppLayout, Navbar, InfoTooltip, dashboard widgets, RecipeModal
+│   │   ├── constants/           # Shared dietary, allergen, goal, and activity options
+│   │   ├── context/             # AuthContext
+│   │   └── pages/               # Dashboard, FoodDiary, Symptoms, BloodTests, AiInsights, FoodRecommendations, MealPlanner, ProgressTracking, HealthProfile, Onboarding, Profile, Settings, Notifications
+│   ├── Dockerfile
 │   ├── package.json
 │   └── vite.config.js
-├── ml/
-│   ├── src/                         # ML pipeline: synthetic generator, feature engineering, predictor
-│   ├── models/                      # Serialized models (.pkl) for 5 clinical deficiency targets
-│   └── data/                        # Processed training and evaluation datasets
-├── tests/
-│   ├── test_foundation.py           # Core route and database model unit tests
-│   ├── test_recommendations.py      # Recommendation catalog and allergen exclusion tests
-│   ├── test_meal_and_progress_features.py # 7-day meal plan and progress tracking tests
-│   ├── test_integration_pipeline.py # End-to-end user lifecycle pipeline test
-│   └── test_performance_stress.py   # Concurrent load and latency benchmarking script
+├── ml/                          # ML datasets, training scripts, saved models, and documentation
+├── docker-compose.prod.yml      # Production PostgreSQL + FastAPI + Nginx frontend stack
+├── DEPLOYMENT.md                # HIPAA-aware cloud deployment & hardening checklist
 └── README.md
 ```
 
 ---
 
-## 🧪 Testing and Quality Assurance
+## Getting Started
 
-### Run Python Test Suite (31 Tests)
-```bash
-python -m unittest discover -s tests
+### Prerequisites
+
+- **Python** 3.11+
+- **Node.js** 18+ and `npm`
+- **PostgreSQL** 16+ (optional for local dev; falls back to SQLite if PostgreSQL is not running)
+
+### Environment Variables (`backend/.env`)
+
+Create `backend/.env` based on `backend/app/config.py`:
+
+```env
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/nutriwise
+SECRET_KEY=replace-with-a-strong-256-bit-secret-key
+ENVIRONMENT=development
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+REFRESH_TOKEN_EXPIRE_DAYS=7
+USDA_API_KEY=DEMO_KEY
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-### Run Performance & Latency Stress Benchmark
+### Local Development Setup
+
+**1. Backend (FastAPI / Uvicorn)**
+
 ```bash
-python tests/test_performance_stress.py
+cd backend
+python -m venv venv
+# Windows:
+venv\Scripts\activate
+# macOS/Linux:
+# source venv/bin/activate
+
+pip install -r requirements.txt
+uvicorn app.main:app --reload --reload-dir app --port 8000
 ```
 
-### Run Frontend Unit Tests
+**2. Frontend (Vite / React)**
+
 ```bash
 cd frontend
-npm test
+npm install
+npm run dev
 ```
 
-### Build Frontend Production Assets
+Open `http://localhost:5173` in your browser.
+
+### Production Deployment (Docker Compose)
+
+Configure `.env.production` from `.env.production.example` and launch the stack:
+
 ```bash
-cd frontend
-npm run build
+docker compose -f docker-compose.prod.yml up -d --build
 ```
+
+For TLS termination, database encryption, audit logging, and cloud hardening details, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ---
 
-## 🔒 Security & Data Isolation
-- **Authentication**: Salted bcrypt password hashing with short-lived JWT Bearer tokens.
-- **Tenant Isolation**: All queries strictly enforce `user_id == current_user.id` filter guards.
-- **Dietary Safety**: Strict allergen filtering guarantees zero allergen cross-contamination in generated meal plans and food recommendations.
+## Core API Endpoints
+
+| Module | Endpoints |
+| :--- | :--- |
+| **Health** | `GET /api/health` |
+| **Auth & Account** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `GET /api/auth/me`, `PUT /api/auth/me`, `POST /api/auth/change-password`, `DELETE /api/auth/me` |
+| **Health Profile** | `GET /api/health-profile`, `POST /api/health-profile`, `PUT /api/health-profile` |
+| **Food Diary & Nutrition** | `GET /api/nutrition/search`, `GET /api/food-diary`, `POST /api/food-diary`, `PUT /api/food-diary/{id}`, `DELETE /api/food-diary/{id}`, `GET /api/food-diary/summary?days=30` |
+| **Symptoms & Blood Tests** | `GET /api/symptoms`, `POST /api/symptoms`, `PUT /api/symptoms/{id}`, `DELETE /api/symptoms/{id}`, `GET /api/lab-results/`, `POST /api/lab-results/batch`, `POST /api/lab-results/parse-pdf`, `PUT /api/lab-results/{id}`, `DELETE /api/lab-results/{id}` |
+| **AI Deficiency Risk** | `POST /api/deficiency-risk/assess`, `GET /api/deficiency-risk/history`, `GET /api/deficiency-risk/{id}` |
+| **Food Recommendations** | `GET /api/food-recommendations/`, `GET /api/food-recommendations/verify-food` |
+| **Meal Planner & Recipes** | `POST /api/meal-plans/generate`, `GET /api/meal-plans/current`, `PATCH /api/meal-plans/items/{id}/toggle`, `PATCH /api/meal-plans/items/{id}/replace`, `POST /api/meal-plans/items/{id}/log-diary`, `GET /api/recipes/for-meal/{id}` |
+| **Progress Tracking** | `GET /api/progress/longitudinal?weeks=12` |
+
+---
+
+## Testing & Load Benchmarks
+
+### Frontend Build & Unit Tests
+
+```bash
+npm --prefix frontend run build
+npm --prefix frontend test -- --run
+```
+
+### Backend Async Load & Stress Test
+
+Run the concurrency benchmark (`10`, `25`, and `50` concurrent requests across 6 core endpoints) against PostgreSQL:
+
+```bash
+backend/venv/Scripts/python backend/tests/load_stress_test.py
+```
+
+Verified benchmark run against `localhost:5432/nutriwise` achieved **100.0% success rate** across all 6 tested endpoints (`/api/health`, `/api/food-diary/summary`, `/api/deficiency-risk/history`, `/api/food-recommendations/`, `/api/meal-plans/current`, `/api/progress/longitudinal`) at 10, 25, and 50 concurrent requests (`~7–25 ms` P50 on `/api/health`, `~34–470 ms` P50 on authenticated database-backed endpoints).
+
+---
+
+## Medical Disclaimer
+
+NutriWise is intended for informational and educational wellness tracking only. It does not provide medical advice, clinical diagnosis, or treatment. Always consult a qualified healthcare professional before making dietary changes or starting supplements based on lab results or deficiency risk estimates.

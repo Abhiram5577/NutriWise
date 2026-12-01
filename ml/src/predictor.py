@@ -63,6 +63,37 @@ def _bayes_update(prior_p: float, likelihood_ratios: List[float]) -> float:
     return float(min(max(post, 0.001), 0.999))
 
 
+CLINICAL_SYMPTOM_LRS: Dict[str, List[Tuple[str, float]]] = {
+    "iron": [("pale_skin", 1.35), ("brittle_nails", 1.30), ("hair_loss", 1.25)],
+    "zinc": [("hair_loss", 1.30), ("brittle_nails", 1.25), ("frequent_infections", 1.30)],
+    "vitamin_d": [("frequent_infections", 1.35), ("muscle_weakness", 1.35)],
+    "vitamin_c": [("frequent_infections", 1.25)],
+    "vitamin_b12": [("pale_skin", 1.30), ("muscle_weakness", 1.25)],
+    "folate": [("pale_skin", 1.25)],
+    "magnesium": [("muscle_weakness", 1.30)],
+    "vitamin_b6": [("hair_loss", 1.15)],
+}
+
+
+def apply_symptom_likelihood_update(
+    nutrient: str,
+    prior_risk: float,
+    symptoms: Dict[str, Any],
+) -> float:
+    """Apply mild, bounded clinical likelihood adjustments for physical deficiency symptoms."""
+    mappings = CLINICAL_SYMPTOM_LRS.get(nutrient)
+    if not mappings or not symptoms:
+        return prior_risk
+    lrs: List[float] = []
+    for sym_key, base_lr in mappings:
+        sev = float(symptoms.get(sym_key, 0.0) or 0.0)
+        if sev >= 1.0:
+            # Scale smoothly from mild (1.0) to severe (3.0)
+            factor = 1.0 + (base_lr - 1.0) * min(1.5, 0.5 + 0.35 * sev)
+            lrs.append(factor)
+    return _bayes_update(prior_risk, lrs) if lrs else prior_risk
+
+
 def apply_bayesian_lab_update(
     nutrient: str,
     initial_risk: float,
@@ -366,7 +397,9 @@ class DeficiencyRiskPredictor:
         raw_df, X_trans = self.build_feature_frame(profile, dietary_intake, symptoms)
         gender = int(raw_df["gender"].iloc[0])
         is_pregnant = int(raw_df["is_pregnant"].iloc[0])
-        has_diet = float(raw_df["calories"].iloc[0]) > 0
+        cal_avg = float(raw_df["calories"].iloc[0])
+        has_diet = cal_avg > 0
+        full_diary_days = int(float(dietary_intake.get("full_diary_days", 3.0 if cal_avg >= 800.0 else 0.0)))
         has_symptoms = len(symptoms) > 0
 
         X_df = pd.DataFrame(X_trans, columns=self.ordered_features)
@@ -382,22 +415,23 @@ class DeficiencyRiskPredictor:
             raw_p = float(np.clip(clf.predict_proba(X_df)[:, 1][0], 1e-6, 1.0 - 1e-6))
             logit = np.array([[math.log(raw_p / (1.0 - raw_p))]])
             initial_risk = float(calibrator.predict_proba(logit)[:, 1][0])
+            symptom_adjusted_risk = apply_symptom_likelihood_update(nutrient, initial_risk, symptoms)
 
             updated_risk, blood_used, lab_note = apply_bayesian_lab_update(
                 nutrient=nutrient,
-                initial_risk=initial_risk,
+                initial_risk=symptom_adjusted_risk,
                 lab_results=lab_results,
                 gender=gender,
                 is_pregnant=is_pregnant,
             )
 
-            # Confidence level calculation
+            # Confidence level reflects clinical evidence completeness (blood labs + multi-day full diet logs)
             certainty = abs(updated_risk - 0.5)
-            if blood_used and has_diet:
+            if blood_used:
                 confidence = "High"
-            elif has_diet and (has_symptoms or certainty >= 0.30):
+            elif has_diet and cal_avg >= 800.0 and full_diary_days >= 3:
                 confidence = "High" if certainty >= 0.35 else "Moderate"
-            elif has_diet:
+            elif has_diet and cal_avg >= 600.0 and (full_diary_days >= 1 or has_symptoms):
                 confidence = "Moderate"
             else:
                 confidence = "Low"

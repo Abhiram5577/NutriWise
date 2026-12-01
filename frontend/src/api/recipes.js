@@ -1,14 +1,14 @@
-import client from './client';
+/**
+ * Recipes API — open recipe search and meal-linked recipe lookup.
+ */
+import apiClient from './client';
 
-export const recipesApi = {
-  search: async (params = {}) => {
-    const response = await client.get('/api/recipes', { params });
-    return response.data;
-  },
-  getById: async (id) => {
-    const response = await client.get(`/api/recipes/${id}`);
-    return response.data;
-  },
-};
+export async function getRecipeForMeal(itemId) {
+  const response = await apiClient.get(`/api/recipes/for-meal/${itemId}`);
+  return response.data;
+}
 
-export default recipesApi;
+export async function searchRecipes(q) {
+  const response = await apiClient.get('/api/recipes/search', { params: { q } });
+  return response.data;
+}

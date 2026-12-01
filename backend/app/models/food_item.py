@@ -28,7 +28,7 @@ class FoodItem(Base):
     fat_g = Column(Float, nullable=False, default=0.0)
     fiber_g = Column(Float, nullable=False, default=0.0)
 
-    # Per-100g micronutrients
+    # Per-100g micronutrients (all 10 target micronutrients)
     vitamin_a_mcg = Column(Float, nullable=False, default=0.0)
     vitamin_c_mg = Column(Float, nullable=False, default=0.0)
     vitamin_d_mcg = Column(Float, nullable=False, default=0.0)
@@ -36,6 +36,9 @@ class FoodItem(Base):
     folate_mcg = Column(Float, nullable=False, default=0.0)
     calcium_mg = Column(Float, nullable=False, default=0.0)
     iron_mg = Column(Float, nullable=False, default=0.0)
+    magnesium_mg = Column(Float, nullable=False, default=0.0)
+    zinc_mg = Column(Float, nullable=False, default=0.0)
+    vitamin_b6_mg = Column(Float, nullable=False, default=0.0)
 
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 

@@ -38,3 +38,15 @@ export async function updateFoodEntry(id, data) {
 export async function deleteFoodEntry(id) {
   await apiClient.delete(`/api/food-diary/${id}`);
 }
+
+/**
+ * Get per-day aggregated nutrient totals for the last N days.
+ * Returns { days, rows: [{date, meal_count, calories, protein_g, ...}, ...] }
+ */
+export async function getFoodDiarySummary(days = 30) {
+  const response = await apiClient.get('/api/food-diary/summary', {
+    params: { days },
+  });
+  return response.data;
+}
+

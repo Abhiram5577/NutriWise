@@ -57,5 +57,12 @@ class Settings:
     USDA_API_KEY: str = os.getenv("USDA_API_KEY", "").strip() or "DEMO_KEY"
     USDA_API_URL: str = os.getenv("USDA_API_URL", "https://api.nal.usda.gov/fdc/v1/foods/search")
 
+    # CORS Origins (comma-separated)
+    _raw_cors: str = os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    )
+    CORS_ORIGINS: list[str] = [o.strip() for o in _raw_cors.split(",") if o.strip()]
+
 
 settings = Settings()

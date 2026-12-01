@@ -1,51 +1,113 @@
 /* ═══════════════════════════════════════════════════════════════
    NutriWise — Multi-Step Onboarding
-   Editorial wellness styling, warm ivory surfaces, serif typography
+   Botanical green (#167A45) & crisp white card aesthetic on #F4F7F5 canvas
    ═══════════════════════════════════════════════════════════════ */
 
+.ob-shell {
+  min-height: 100vh;
+  background: var(--bg-primary);
+  padding: 2rem 1rem 3rem;
+}
+
 .onboarding-wrapper {
-  max-width: 640px;
-  margin: var(--space-xl) auto var(--space-2xl);
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.ob-brand-header {
+  text-align: center;
+  margin-bottom: 1.35rem;
+}
+
+.ob-brand-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.25rem;
+}
+
+.ob-brand-wordmark {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.ob-brand-tagline {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
 }
 
 .onboarding-card {
-  padding: var(--space-2xl) !important;
+  padding: 2rem !important;
   background: var(--bg-surface) !important;
-  border: 1px solid rgba(24, 38, 31, 0.14) !important;
+  border: 1px solid var(--border-subtle) !important;
   border-radius: var(--radius-lg) !important;
-  box-shadow: 0 14px 36px -10px rgba(18, 35, 26, 0.12) !important;
+  box-shadow: var(--shadow-md) !important;
 }
 
-/* ── Progress Bar ────────────────────────────────────────────── */
+/* ── Stepper & Progress Bar ──────────────────────────────────── */
 .onboarding-progress-header {
-  margin-bottom: var(--space-xl);
+  margin-bottom: 1.6rem;
 }
 
-.onboarding-step-meta {
+.ob-stepper-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.ob-stepper-pill {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.6rem;
+  gap: 0.4rem;
+  padding: 0.42rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background: #F8FAF9;
+  border: 1px solid var(--border-subtle);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
-.onboarding-step-badge {
-  font-size: 0.75rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--accent-gold-dark);
-}
-
-.onboarding-step-name {
-  font-size: 0.8rem;
+.ob-stepper-pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-botanical);
+  color: var(--accent-botanical);
   font-weight: 700;
-  color: #26332B;
+}
+
+.ob-stepper-pill.done {
+  background: #ECFDF5;
+  border-color: #A7F3D0;
+  color: #15803D;
+}
+
+.ob-stepper-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 1px solid currentColor;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.ob-stepper-pill.active .ob-stepper-num {
+  background: var(--accent-botanical);
+  border-color: var(--accent-botanical);
+  color: #FFFFFF;
 }
 
 .onboarding-progress-track {
   width: 100%;
   height: 6px;
-  background: var(--bg-inset);
+  background: #EAF1ED;
   border-radius: var(--radius-full);
   overflow: hidden;
 }
@@ -59,21 +121,20 @@
 
 /* ── Title ───────────────────────────────────────────────────── */
 .onboarding-title-block {
-  margin-bottom: var(--space-lg);
+  margin-bottom: 1.35rem;
 }
 
 .onboarding-title {
-  font-family: var(--font-serif);
-  font-size: 1.85rem;
-  font-weight: 700;
-  color: var(--accent-botanical);
+  font-family: var(--font-sans);
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--text-primary);
   margin-bottom: 0.25rem;
 }
 
 .onboarding-subtitle {
-  color: #26332B;
-  font-size: 0.94rem;
-  font-weight: 500;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
 }
 
 /* ── Error Banner ────────────────────────────────────────────── */
@@ -81,143 +142,149 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.75rem 1rem;
-  background: #FDF0F2;
-  border: 1px solid rgba(155, 59, 72, 0.3);
+  padding: 0.72rem 0.95rem;
+  background: var(--risk-high-bg);
+  border: 1px solid rgba(220, 38, 38, 0.25);
   border-radius: var(--radius-sm);
-  color: #8C2937;
-  font-size: 0.86rem;
+  color: var(--risk-high-text);
+  font-size: 0.85rem;
   font-weight: 600;
-  margin-bottom: var(--space-lg);
+  margin-bottom: 1.25rem;
 }
 
 /* ── Form Fields ─────────────────────────────────────────────── */
+.onboarding-step-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
 .onboarding-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-md);
-}
-
-@media (max-width: 520px) {
-  .onboarding-row {
-    grid-template-columns: 1fr;
-  }
+  gap: 1rem;
 }
 
 .onboarding-field {
-  margin-bottom: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
 }
 
 .onboarding-field label {
-  display: block;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #1F2E26;
-  margin-bottom: 0.4rem;
+  color: var(--text-primary);
 }
 
 .req-mark {
-  color: var(--accent-berry);
+  color: var(--risk-high-text);
 }
 
 .onboarding-field input,
 .onboarding-field select,
 .onboarding-field textarea {
   width: 100%;
-  padding: 0.75rem 1rem;
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-light);
+  padding: 0.68rem 0.85rem;
+  background: #FFFFFF;
+  border: 1px solid var(--border-medium);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
-  font-family: var(--font-sans);
   font-size: 0.92rem;
-  outline: none;
-  transition: all var(--transition-fast);
-}
-
-.onboarding-field input::placeholder,
-.onboarding-field textarea::placeholder {
-  color: #3B4A41;
-  opacity: 1;
+  font-family: var(--font-sans);
+  transition: border-color var(--transition), box-shadow var(--transition);
 }
 
 .onboarding-field input:focus,
 .onboarding-field select:focus,
 .onboarding-field textarea:focus {
-  border-color: var(--accent-gold);
-  background-color: var(--bg-surface);
-  box-shadow: 0 0 0 3px var(--accent-gold-subtle);
+  outline: none;
+  border-color: var(--accent-botanical);
+  box-shadow: 0 0 0 3px rgba(22, 122, 69, 0.14);
 }
 
+/* ── BMI Preview ─────────────────────────────────────────────── */
 .onboarding-bmi-preview {
-  margin-top: 0.5rem;
-  padding: 0.65rem 1rem;
-  background: var(--bg-inset);
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-sm);
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: 0.88rem;
-  color: #26332B;
+  gap: 0.65rem;
+  padding: 0.6rem 0.95rem;
+  background: var(--accent-soft);
+  border: 1px solid #C6E3D3;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  color: var(--accent-botanical);
+  align-self: flex-start;
 }
 
-/* ── Chips & Activity ────────────────────────────────────────── */
+.onboarding-bmi-preview strong {
+  font-size: 0.96rem;
+}
+
+/* ── Selectable Chips ────────────────────────────────────────── */
 .onboarding-chip-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 .onboarding-chip {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.6rem 0.85rem;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-medium);
+  gap: 0.35rem;
+  padding: 0.45rem 0.85rem;
   border-radius: var(--radius-full);
-  font-family: var(--font-sans);
-  font-size: 0.84rem;
+  border: 1px solid var(--border-medium);
+  background: #FFFFFF;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
   font-weight: 600;
-  color: #1F2E26;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: all var(--transition);
 }
 
 .onboarding-chip:hover {
   border-color: var(--accent-botanical);
-  background: var(--bg-inset);
+  color: var(--accent-botanical);
 }
 
 .onboarding-chip--active {
   background: var(--accent-botanical);
-  color: #FFFFFF;
   border-color: var(--accent-botanical);
+  color: #FFFFFF;
 }
 
+.onboarding-chip--active:hover {
+  color: #FFFFFF;
+}
+
+/* ── Activity Selector ───────────────────────────────────────── */
 .onboarding-activity-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
   gap: 0.5rem;
 }
 
 .onboarding-activity-btn {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.7rem 0.5rem;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-light);
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.65rem 0.75rem;
   border-radius: var(--radius-sm);
+  border: 1px solid var(--border-medium);
+  background: #FFFFFF;
+  text-align: left;
   cursor: pointer;
-  font-family: var(--font-sans);
-  transition: all var(--transition-fast);
+  transition: all var(--transition);
+}
+
+.onboarding-activity-btn:hover {
+  border-color: var(--accent-botanical);
 }
 
 .onboarding-activity-btn--active {
-  background: var(--accent-botanical);
+  background: var(--accent-soft);
   border-color: var(--accent-botanical);
 }
 
@@ -227,20 +294,16 @@
   color: var(--text-primary);
 }
 
-.onboarding-activity-desc {
-  font-size: 0.7rem;
-  color: #38473E;
-}
-
 .onboarding-activity-btn--active .onboarding-activity-label {
-  color: #FFFFFF;
+  color: var(--accent-botanical);
 }
 
-.onboarding-activity-btn--active .onboarding-activity-desc {
-  color: rgba(255, 255, 255, 0.9);
+.onboarding-activity-desc {
+  font-size: 0.72rem;
+  color: var(--text-muted);
 }
 
-/* ── Custom Allergy Row & Tags ───────────────────────────────── */
+/* ── Custom Allergies ────────────────────────────────────────── */
 .onboarding-custom-row {
   display: flex;
   gap: 0.5rem;
@@ -253,55 +316,69 @@
 .onboarding-tag-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.65rem;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
 }
 
 .onboarding-tag {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.25rem 0.65rem;
-  background: var(--bg-inset);
-  border: 1px solid var(--border-medium);
+  padding: 0.28rem 0.7rem;
   border-radius: var(--radius-full);
-  font-size: 0.8rem;
-  font-weight: 600;
+  background: var(--accent-soft);
+  border: 1px solid #C6E3D3;
   color: var(--accent-botanical);
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .onboarding-tag button {
-  background: none;
+  background: transparent;
   border: none;
+  color: var(--accent-botanical);
+  font-size: 0.95rem;
   cursor: pointer;
-  font-size: 1rem;
+  padding: 0;
   line-height: 1;
-  color: #4A5B51;
 }
 
-/* ── Actions ─────────────────────────────────────────────────── */
+/* ── Navigation Footer ───────────────────────────────────────── */
 .onboarding-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: var(--space-xl);
-  padding-top: var(--space-lg);
-  border-top: 1px solid var(--border-light);
-}
-
-.onboarding-back-btn,
-.onboarding-skip-btn {
-  padding: 0.75rem 1.4rem;
-  border-radius: var(--radius-full);
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+  gap: 0.75rem;
 }
 
 .onboarding-actions-right {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
 }
 
-.onboarding-next-btn {
-  padding: 0.8rem 1.75rem;
-  border-radius: var(--radius-full);
+@media (max-width: 640px) {
+  .ob-shell {
+    padding: 1rem 0.75rem 2rem;
+  }
+  .onboarding-card {
+    padding: 1.35rem !important;
+  }
+  .ob-stepper-pills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .onboarding-row {
+    grid-template-columns: 1fr;
+  }
+  .onboarding-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .onboarding-actions-right {
+    justify-content: stretch;
+    flex-direction: column;
+  }
 }

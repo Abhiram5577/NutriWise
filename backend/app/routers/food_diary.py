@@ -1,6 +1,6 @@
-"""Food diary CRUD router with date-boundary enforcement, server-side nutrient scaling, and daily summary."""
+"""Food diary CRUD router with date-boundary enforcement, server-side nutrient scaling, daily summary, and range summary."""
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query
@@ -12,6 +12,7 @@ from app.models.food_item import FoodItem
 from app.models.health_profile import HealthProfile
 from app.models.user import User
 from app.schemas.food_diary import FoodDiaryCreate, FoodDiaryUpdate, FoodDiaryResponse
+from app.services.nutrition_targets import compute_daily_targets
 from app.auth import get_current_user
 
 router = APIRouter(prefix="/api/food-diary", tags=["Food Diary"])
@@ -29,15 +30,10 @@ NUTRIENT_FIELDS = (
     "folate_mcg",
     "calcium_mg",
     "iron_mg",
+    "magnesium_mg",
+    "zinc_mg",
+    "vitamin_b6_mg",
 )
-
-ACTIVITY_MULTIPLIERS = {
-    "sedentary": 1.2,
-    "light": 1.375,
-    "moderate": 1.55,
-    "active": 1.725,
-    "very_active": 1.9,
-}
 
 
 def _validate_read_date(entry_date: date, current_user: User) -> None:
@@ -97,62 +93,15 @@ def _scale_nutrients_from_food_item(food_item: FoodItem, quantity_g: float) -> D
         "folate_mcg": round(food_item.folate_mcg * factor, 3),
         "calcium_mg": round(food_item.calcium_mg * factor, 3),
         "iron_mg": round(food_item.iron_mg * factor, 3),
+        "magnesium_mg": round(float(getattr(food_item, "magnesium_mg", 0.0) or 0.0) * factor, 3),
+        "zinc_mg": round(float(getattr(food_item, "zinc_mg", 0.0) or 0.0) * factor, 3),
+        "vitamin_b6_mg": round(float(getattr(food_item, "vitamin_b6_mg", 0.0) or 0.0) * factor, 3),
     }
 
 
 def _compute_daily_targets(profile: Optional[HealthProfile]) -> Dict[str, Any]:
     """Calculate personalized daily macro and micronutrient targets from HealthProfile."""
-    age = (profile.age if profile and profile.age else 30)
-    gender = (profile.gender.lower() if profile and profile.gender else "female")
-    weight_kg = (profile.weight_kg if profile and profile.weight_kg else 65.0)
-    height_cm = (profile.height_cm if profile and profile.height_cm else 168.0)
-    activity = (profile.activity_level.lower() if profile and profile.activity_level else "moderate")
-    goal_raw = (profile.health_goals.strip() if profile and profile.health_goals else "General Wellness")
-
-    # Mifflin-St Jeor BMR
-    s = 5.0 if gender == "male" else -161.0
-    bmr = (10.0 * weight_kg) + (6.25 * height_cm) - (5.0 * age) + s
-    tdee = bmr * ACTIVITY_MULTIPLIERS.get(activity, 1.55)
-
-    goal_lower = goal_raw.lower()
-    if "loss" in goal_lower or "lose" in goal_lower or "cut" in goal_lower:
-        calories_target = max(1200.0, tdee - 400.0)
-    elif "gain" in goal_lower or "muscle" in goal_lower or "bulk" in goal_lower:
-        calories_target = tdee + 300.0
-    else:
-        calories_target = tdee
-
-    calories_target = round(calories_target, 0)
-    protein_target = round((calories_target * 0.25) / 4.0, 1)
-    carbs_target = round((calories_target * 0.45) / 4.0, 1)
-    fat_target = round((calories_target * 0.30) / 9.0, 1)
-    fiber_target = 38.0 if gender == "male" else 25.0
-
-    # Gender/age-aware micronutrient RDAs
-    is_female_repro = gender == "female" and age <= 50
-    iron_target = 18.0 if is_female_repro else 8.0
-    calcium_target = 1200.0 if age > 50 else 1000.0
-    vit_a_target = 900.0 if gender == "male" else 700.0
-    vit_c_target = 90.0 if gender == "male" else 75.0
-    vit_d_target = 20.0 if age > 70 else 15.0
-    vit_b12_target = 2.4
-    folate_target = 400.0
-
-    targets = {
-        "calories": calories_target,
-        "protein_g": protein_target,
-        "carbs_g": carbs_target,
-        "fat_g": fat_target,
-        "fiber_g": fiber_target,
-        "vitamin_a_mcg": vit_a_target,
-        "vitamin_c_mg": vit_c_target,
-        "vitamin_d_mcg": vit_d_target,
-        "vitamin_b12_mcg": vit_b12_target,
-        "folate_mcg": folate_target,
-        "calcium_mg": calcium_target,
-        "iron_mg": iron_target,
-    }
-    return {"targets": targets, "active_health_goal": goal_raw}
+    return compute_daily_targets(profile)
 
 
 @router.get("/", response_model=List[FoodDiaryResponse])
@@ -193,6 +142,50 @@ def list_entries_by_date(
     )
     entries.sort(key=lambda e: meal_order.get(e.meal_type, 99))
     return entries
+
+
+@router.get("/summary")
+def get_multi_day_summary(
+    days: int = Query(30, ge=1, le=365),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    """Return per-day aggregated nutrient totals for the last N days (default 30)."""
+    cutoff = date.today() - timedelta(days=days - 1)
+    entries = (
+        db.query(FoodDiaryEntry)
+        .filter(
+            FoodDiaryEntry.user_id == current_user.id,
+            FoodDiaryEntry.entry_date >= cutoff,
+        )
+        .order_by(FoodDiaryEntry.entry_date.asc())
+        .all()
+    )
+
+    micro_fields = (
+        "calories", "protein_g", "carbs_g", "fat_g", "fiber_g",
+        "iron_mg", "vitamin_d_mcg", "vitamin_b12_mcg",
+        "calcium_mg", "folate_mcg", "magnesium_mg", "zinc_mg",
+        "vitamin_a_mcg", "vitamin_c_mg", "vitamin_b6_mg",
+    )
+    grouped: Dict[date, Dict[str, Any]] = {}
+    for entry in entries:
+        d = entry.entry_date
+        if d not in grouped:
+            grouped[d] = {f: 0.0 for f in micro_fields}
+            grouped[d]["meal_count"] = 0
+        grouped[d]["meal_count"] += 1
+        for f in micro_fields:
+            grouped[d][f] += float(getattr(entry, f, 0.0) or 0.0)
+
+    rows = []
+    for d in sorted(grouped.keys()):
+        row = {"date": d.isoformat(), "meal_count": grouped[d]["meal_count"]}
+        for f in micro_fields:
+            row[f] = round(grouped[d][f], 2)
+        rows.append(row)
+
+    return {"days": days, "rows": rows}
 
 
 @router.get("/summary/{entry_date}")
@@ -236,6 +229,76 @@ def get_daily_summary(
         "progress_pct": progress_pct,
         "active_health_goal": target_info["active_health_goal"],
     }
+
+
+@router.get("/range-summary")
+def get_range_summary(
+    days: int = Query(30, ge=1, le=365),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    """Return per-day aggregated nutrient totals for the last N days (default 30).
+
+    Response:
+        {
+          "days": 30,
+          "rows": [
+            {
+              "date": "2024-11-01",
+              "meal_count": 3,
+              "calories": 1850.0,
+              "protein_g": 72.5,
+              "carbs_g": 230.0,
+              "fat_g": 58.0,
+              "fiber_g": 24.0,
+              "iron_mg": 11.2,
+              "vitamin_d_mcg": 6.5,
+              "vitamin_b12_mcg": 1.8,
+              "calcium_mg": 820.0,
+              "folate_mcg": 310.0,
+              "vitamin_a_mcg": 540.0,
+              "vitamin_c_mg": 62.0
+            },
+            ...
+          ]
+        }
+    """
+    cutoff = date.today() - timedelta(days=days - 1)
+    entries = (
+        db.query(FoodDiaryEntry)
+        .filter(
+            FoodDiaryEntry.user_id == current_user.id,
+            FoodDiaryEntry.entry_date >= cutoff,
+        )
+        .order_by(FoodDiaryEntry.entry_date.asc())
+        .all()
+    )
+
+    # Group by date in Python
+    grouped: Dict[date, Dict[str, Any]] = {}
+    micro_fields = (
+        "calories", "protein_g", "carbs_g", "fat_g", "fiber_g",
+        "iron_mg", "vitamin_d_mcg", "vitamin_b12_mcg",
+        "calcium_mg", "folate_mcg", "vitamin_a_mcg", "vitamin_c_mg",
+    )
+    for entry in entries:
+        d = entry.entry_date
+        if d not in grouped:
+            grouped[d] = {f: 0.0 for f in micro_fields}
+            grouped[d]["meal_count"] = 0
+        grouped[d]["meal_count"] += 1
+        for f in micro_fields:
+            grouped[d][f] += float(getattr(entry, f) or 0.0)
+
+    rows = []
+    for d in sorted(grouped.keys()):
+        row = {"date": d.isoformat()}
+        row["meal_count"] = grouped[d]["meal_count"]
+        for f in micro_fields:
+            row[f] = round(grouped[d][f], 2)
+        rows.append(row)
+
+    return {"days": days, "rows": rows}
 
 
 @router.get("/{entry_id}", response_model=FoodDiaryResponse)

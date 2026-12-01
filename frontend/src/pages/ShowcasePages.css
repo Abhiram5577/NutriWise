@@ -1,0 +1,506 @@
+/* ═══════════════════════════════════════════════════════════════
+   NutriWise — Showcase Pages 9–14 Styles
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Screen 9: Food Recommendations ──────────────────────────── */
+.fr-filter-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.fr-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.fr-pill {
+  border: 1px solid var(--border-medium);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  padding: 0.42rem 0.95rem;
+  border-radius: var(--radius-full);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.fr-pill:hover {
+  border-color: var(--accent-botanical);
+  color: var(--accent-botanical);
+}
+
+.fr-pill.active {
+  background: var(--accent-botanical);
+  color: #FFFFFF;
+  border-color: var(--accent-botanical);
+}
+
+.fr-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.1rem;
+}
+
+.fr-food-card {
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.fr-food-visual {
+  height: 92px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #E8F4EC 0%, #F4F7F5 100%);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.35rem;
+  margin-bottom: 0.2rem;
+}
+
+.fr-food-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.fr-food-nutrients {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent-botanical);
+}
+
+.fr-food-serving {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.fr-food-note {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  margin: 0;
+  flex: 1;
+}
+
+/* ── Screen 10: 7-Day Meal Planner ───────────────────────────── */
+.mp-days-bar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+
+.mp-day-pill {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: all var(--transition-fast);
+}
+
+.mp-day-pill:hover {
+  border-color: var(--accent-botanical);
+}
+
+.mp-day-pill.active {
+  background: var(--accent-botanical);
+  border-color: var(--accent-botanical);
+  color: #FFFFFF;
+}
+
+.mp-day-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.mp-day-sub {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+.mp-layout-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.mp-meals-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.mp-meal-row-card {
+  padding: 1.15rem 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.mp-meal-row-card.done {
+  border-color: var(--accent-botanical);
+  background: #F4FBF6;
+}
+
+.mp-meal-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.mp-meal-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.mp-meal-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--accent-botanical-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.mp-meal-slot {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-botanical);
+}
+
+.mp-meal-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mp-meal-kcal {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.mp-meal-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.mp-summary-card {
+  padding: 1.4rem;
+}
+
+/* ── Screen 11: Progress Tracking ────────────────────────────── */
+.pt-charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.pt-vbars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  align-items: end;
+  height: 185px;
+  padding: 1rem 0.5rem 0;
+}
+
+.pt-vbar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.pt-vbar-val {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent-botanical);
+}
+
+.pt-vbar-track {
+  width: 38px;
+  height: 120px;
+  background: #EDF2EF;
+  border-radius: 8px 8px 4px 4px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.pt-vbar-fill {
+  width: 100%;
+  border-radius: 8px 8px 4px 4px;
+  background: var(--accent-botanical);
+  transition: height 0.4s ease;
+}
+
+.pt-vbar-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* ── Screen 12: My Profile ───────────────────────────────────── */
+.prof-grid {
+  display: grid;
+  grid-template-columns: 0.75fr 1.25fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.prof-avatar-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 2rem 1.5rem;
+}
+
+.prof-avatar-circle {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: var(--accent-botanical);
+  color: #FFFFFF;
+  font-size: 2.1rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+  overflow: visible;
+}
+
+.prof-avatar-img {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.prof-avatar-upload {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 1px solid var(--border-medium);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 0.85rem;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ── Screen 13: Settings ─────────────────────────────────────── */
+.set-grid {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.set-nav-card {
+  padding: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.set-nav-btn {
+  width: 100%;
+  text-align: left;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.set-nav-btn:hover {
+  background: var(--accent-botanical-subtle);
+  color: var(--accent-botanical);
+}
+
+.set-nav-btn.active {
+  background: var(--accent-botanical);
+  color: #FFFFFF;
+}
+
+.set-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.set-row:last-child {
+  border-bottom: none;
+}
+
+.set-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: #D0DDD5;
+  border: none;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.set-switch.on {
+  background: var(--accent-botanical);
+}
+
+.set-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  transition: transform var(--transition-fast);
+}
+
+.set-switch.on .set-switch-knob {
+  transform: translateX(20px);
+}
+
+/* ── Screen 14: Notifications ────────────────────────────────── */
+.notif-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.notif-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  cursor: pointer;
+  transition: border-color var(--transition-fast);
+}
+
+.notif-row:hover {
+  border-color: var(--accent-botanical);
+}
+
+.notif-row.unread {
+  background: #F6FBF8;
+  border-color: #C7E3D2;
+}
+
+.notif-left {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.notif-icon-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.notif-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.notif-time {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.notif-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-botanical);
+}
+
+@media (max-width: 1100px) {
+  .fr-grid-4 { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 900px) {
+  .mp-days-bar { grid-template-columns: repeat(4, 1fr); }
+  .mp-layout-grid,
+  .pt-charts-grid,
+  .prof-grid,
+  .set-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .fr-grid-4 { grid-template-columns: 1fr; }
+  .mp-days-bar { grid-template-columns: repeat(2, 1fr); }
+  .mp-meal-top { flex-direction: column; align-items: flex-start; gap: 0.45rem; }
+  .mp-meal-actions { flex-direction: column; align-items: stretch; }
+  .pt-vbars { gap: 0.5rem; padding: 0.75rem 0 0; }
+  .pt-vbar-track { width: 30px; }
+}

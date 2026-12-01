@@ -1,28 +1,23 @@
-"""
-Progress Router.
-Endpoints for longitudinal nutrient adherence and deficiency risk trajectories.
-"""
+"""Longitudinal Progress Router (4, 8, and 12-week tracking)."""
 
-from datetime import date
-from typing import Any, Dict, Optional
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.auth import get_current_user
 from app.database import get_db
 from app.models.user import User
-from app.auth import get_current_user
 from app.services.progress_service import compute_longitudinal_progress
 
-router = APIRouter(tags=["Longitudinal Progress"])
+router = APIRouter(prefix="/api/progress", tags=["Progress"])
 
 
-@router.get("/progress/me", response_model=Dict[str, Any])
-@router.get("/api/progress/me", response_model=Dict[str, Any])
-def get_user_progress(
-    as_of: Optional[date] = Query(None, description="End date for calculation window"),
+@router.get("/longitudinal")
+def get_longitudinal_progress(
+    weeks: int = Query(12, description="Tracking horizon in weeks (4, 8, or 12)"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Retrieve multi-week progress tracking over 4, 8, and 12-week adherence windows."""
-    return compute_longitudinal_progress(user_id=current_user.id, db=db, as_of_date=as_of)
-
+    """Return 4, 8, or 12-week deficiency risk trend, nutrient deltas, and plan adherence."""
+    if weeks not in (4, 8, 12):
+        raise HTTPException(status_code=400, detail="weeks must be 4, 8, or 12.")
+    return compute_longitudinal_progress(db=db, user_id=current_user.id, weeks=weeks)

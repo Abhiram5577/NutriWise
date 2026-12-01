@@ -76,15 +76,16 @@ def get_current_user(
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         user_id_str: str = payload.get("sub")
         token_type: str = payload.get("type", "access")
+        token_version = int(payload.get("tv", 1))
         if user_id_str is None or token_type != "access":
             raise credentials_exception
         user_id = int(user_id_str)
         token_data = TokenData(user_id=user_id)
-    except (JWTError, ValueError):
+    except (JWTError, ValueError, TypeError):
         raise credentials_exception
 
     user = db.query(User).filter(User.id == token_data.user_id).first()
-    if user is None:
+    if user is None or int(user.token_version or 1) != token_version:
         raise credentials_exception
 
     return user

@@ -37,6 +37,9 @@ class FoodDiaryCreate(BaseModel):
     folate_mcg: Optional[float] = Field(None, ge=0)
     calcium_mg: Optional[float] = Field(None, ge=0)
     iron_mg: Optional[float] = Field(None, ge=0)
+    magnesium_mg: Optional[float] = Field(None, ge=0)
+    zinc_mg: Optional[float] = Field(None, ge=0)
+    vitamin_b6_mg: Optional[float] = Field(None, ge=0)
 
     @field_validator("food_name")
     @classmethod
@@ -79,6 +82,9 @@ class FoodDiaryUpdate(BaseModel):
     folate_mcg: Optional[float] = Field(None, ge=0)
     calcium_mg: Optional[float] = Field(None, ge=0)
     iron_mg: Optional[float] = Field(None, ge=0)
+    magnesium_mg: Optional[float] = Field(None, ge=0)
+    zinc_mg: Optional[float] = Field(None, ge=0)
+    vitamin_b6_mg: Optional[float] = Field(None, ge=0)
 
     @field_validator("food_name")
     @classmethod
@@ -126,6 +132,9 @@ class FoodDiaryResponse(BaseModel):
     folate_mcg: Optional[float] = None
     calcium_mg: Optional[float] = None
     iron_mg: Optional[float] = None
+    magnesium_mg: Optional[float] = None
+    zinc_mg: Optional[float] = None
+    vitamin_b6_mg: Optional[float] = None
 
     logged_at: Optional[datetime] = None
 
@@ -147,4 +156,7 @@ class DailyNutritionSummary(BaseModel):
     total_vitamin_d_mcg: float
     total_vitamin_b12_mcg: float
     total_folate_mcg: float
+    total_magnesium_mg: float = 0.0
+    total_zinc_mg: float = 0.0
+    total_vitamin_b6_mg: float = 0.0
     entry_count: int

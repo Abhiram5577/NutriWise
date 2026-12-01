@@ -1,10 +1,22 @@
 """Pydantic schemas for user registration, login, and responses."""
 
 from datetime import datetime
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field, field_validator
 import re
+
+
+def _check_password_complexity(v: str) -> str:
+    if len(v) < 8:
+        raise ValueError("Password must be at least 8 characters long")
+    if not re.search(r"[A-Z]", v):
+        raise ValueError("Password must contain at least one uppercase letter")
+    if not re.search(r"[a-z]", v):
+        raise ValueError("Password must contain at least one lowercase letter")
+    if not re.search(r"[0-9]", v):
+        raise ValueError("Password must contain at least one number")
+    return v
 
 
 class UserCreate(BaseModel):
@@ -16,15 +28,7 @@ class UserCreate(BaseModel):
     @field_validator("password")
     @classmethod
     def validate_password_complexity(cls, v: str) -> str:
-        if len(v) < 8:
-            raise ValueError("Password must be at least 8 characters long")
-        if not re.search(r"[A-Z]", v):
-            raise ValueError("Password must contain at least one uppercase letter")
-        if not re.search(r"[a-z]", v):
-            raise ValueError("Password must contain at least one lowercase letter")
-        if not re.search(r"[0-9]", v):
-            raise ValueError("Password must contain at least one number")
-        return v
+        return _check_password_complexity(v)
 
     @field_validator("email")
     @classmethod
@@ -65,10 +69,55 @@ class UserResponse(BaseModel):
     name: str
     email: str
     username: str
+    phone: Optional[str] = None
+    date_of_birth: Optional[str] = None
+    avatar_url: Optional[str] = None
+    notification_prefs: Optional[Dict[str, Any]] = None
+    read_notification_ids: Optional[List[str]] = None
     created_at: datetime
 
     class Config:
         from_attributes = True
+
+
+class UserProfileUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=1, max_length=150)
+    email: Optional[str] = Field(None, max_length=255)
+    phone: Optional[str] = Field(None, max_length=30)
+    date_of_birth: Optional[str] = Field(None, max_length=20)
+    avatar_url: Optional[str] = Field(None, max_length=500000)
+    notification_prefs: Optional[Dict[str, Any]] = None
+    read_notification_ids: Optional[List[str]] = None
+
+    @field_validator("email")
+    @classmethod
+    def validate_optional_email(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        v = v.strip().lower()
+        pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+        if not re.match(pattern, v):
+            raise ValueError("Invalid email address")
+        return v
+
+    @field_validator("name")
+    @classmethod
+    def clean_optional_name(cls, v: Optional[str]) -> Optional[str]:
+        return v.strip() if v is not None else None
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., min_length=1)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_pw(cls, v: str) -> str:
+        return _check_password_complexity(v)
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str = Field(..., min_length=1)
 
 
 class Token(BaseModel):

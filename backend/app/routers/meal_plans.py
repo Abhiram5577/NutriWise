@@ -1,98 +1,74 @@
-"""
-Meal Plan Router.
-Handles endpoints for generating, retrieving, and activating 7-day personalized meal plans.
-"""
+"""7-Day Personalized Meal Plan Router."""
 
-from datetime import date
-from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.auth import get_current_user
 from app.database import get_db
 from app.models.user import User
-from app.models.health_profile import HealthProfile
-from app.models.meal_plan import MealPlan, MealPlanDay
-from app.auth import get_current_user
-from app.schemas.meal_plan import MealPlanResponse, MealPlanGenerateRequest
-from app.services.meal_planner_service import generate_7_day_plan
+from app.services.meal_planner_service import (
+    generate_and_save_meal_plan,
+    get_current_meal_plan_for_user,
+    log_meal_item_to_diary,
+    replace_meal_item,
+    toggle_meal_item_completion,
+)
 
-router = APIRouter(tags=["Meal Planner"])
+router = APIRouter(prefix="/api/meal-plans", tags=["Meal Plans"])
 
 
-@router.get("/meal-plans/current", response_model=Optional[MealPlanResponse])
-@router.get("/api/meal-plans/current", response_model=Optional[MealPlanResponse])
+@router.post("/generate")
+def generate_meal_plan(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Generate and persist a new active 7-day restriction-aware meal plan."""
+    return generate_and_save_meal_plan(db=db, user_id=current_user.id)
+
+
+@router.get("/current")
 def get_current_meal_plan(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Retrieve the user's latest active 7-day meal plan."""
-    plan = (
-        db.query(MealPlan)
-        .filter(MealPlan.user_id == current_user.id, MealPlan.status == "active")
-        .order_by(MealPlan.created_at.desc())
-        .first()
-    )
-    return plan
+    """Retrieve the authenticated user's active 7-day meal plan and adherence stats."""
+    return get_current_meal_plan_for_user(db=db, user_id=current_user.id)
 
 
-@router.post("/meal-plans/generate", response_model=MealPlanResponse)
-@router.post("/api/meal-plans/generate", response_model=MealPlanResponse)
-def generate_meal_plan(
-    request: Optional[MealPlanGenerateRequest] = None,
+@router.patch("/items/{item_id}/toggle")
+def toggle_meal_item(
+    item_id: int,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Generate and store a new personalized 7-day meal plan for the authenticated user."""
-    req = request or MealPlanGenerateRequest()
+    """Toggle meal completion status and return updated 7-day adherence."""
+    result = toggle_meal_item_completion(db=db, user_id=current_user.id, item_id=item_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Meal plan item not found.")
+    return result
 
-    # Load health profile for preferences and allergies if not explicitly supplied
-    profile = db.query(HealthProfile).filter(HealthProfile.user_id == current_user.id).first()
-    dietary_pref = req.dietary_preference or (profile.dietary_preference if profile else "omnivore") or "omnivore"
-    allergies = req.allergies or (profile.allergies if profile else None)
 
-    # Archive previous active plans
-    db.query(MealPlan).filter(MealPlan.user_id == current_user.id, MealPlan.status == "active").update(
-        {"status": "archived"}
-    )
-    db.commit()
+@router.patch("/items/{item_id}/replace")
+def replace_meal_plan_item(
+    item_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Replace a meal item in the active 7-day plan with a restriction-safe alternative."""
+    result = replace_meal_item(db=db, user_id=current_user.id, item_id=item_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Active meal plan item not found or no alternative available.")
+    return result
 
-    # Generate plan payload
-    plan_data = generate_7_day_plan(
-        dietary_preference=dietary_pref,
-        allergies=allergies,
-        target_deficiencies=req.target_deficiencies,
-        start_date=req.target_date or date.today(),
-        calorie_target=req.calorie_target or 2000,
-    )
 
-    new_plan = MealPlan(
-        user_id=current_user.id,
-        start_date=req.target_date or date.today(),
-        target_deficiencies=plan_data["target_deficiencies"],
-        dietary_preference=dietary_pref,
-        allergies=allergies,
-        status="active",
-        notes=plan_data["notes"],
-    )
-    db.add(new_plan)
-    db.commit()
-    db.refresh(new_plan)
-
-    # Insert days
-    for day_item in plan_data["days"]:
-        day_record = MealPlanDay(
-            meal_plan_id=new_plan.id,
-            day_number=day_item["day_number"],
-            day_name=day_item["day_name"],
-            breakfast=day_item["breakfast"],
-            lunch=day_item["lunch"],
-            dinner=day_item["dinner"],
-            snack=day_item["snack"],
-            daily_nutrients=day_item["daily_nutrients"],
-        )
-        db.add(day_record)
-
-    db.commit()
-    db.refresh(new_plan)
-    return new_plan
-
+@router.post("/items/{item_id}/log-diary")
+def log_meal_plan_item_to_diary(
+    item_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Log a planned meal item directly into today's Food Diary with duplicate protection."""
+    result = log_meal_item_to_diary(db=db, user_id=current_user.id, item_id=item_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Active meal plan item not found.")
+    return result

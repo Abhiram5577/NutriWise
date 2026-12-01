@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, field_validator
 VALID_GENDERS = {"male", "female", "other", "prefer_not_to_say"}
 VALID_ACTIVITY_LEVELS = {"sedentary", "light", "moderate", "active", "very_active"}
 VALID_DIETARY_PREFERENCES = {
-    "omnivore", "vegetarian", "vegan", "pescatarian",
+    "omnivore", "vegetarian", "eggetarian", "vegan", "pescatarian",
     "keto", "paleo", "gluten_free", "dairy_free", "other",
 }
 

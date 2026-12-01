@@ -1,13 +1,9 @@
 /**
  * AuthContext — global authentication state management.
- *
- * Provides: user, token, loading, login(), register(), logout()
- * Stores access token and refresh token in localStorage and auto-loads user on mount.
- * Injects Authorization header into the shared Axios client.
  */
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import apiClient from '../api/client';
-import { loginUser, registerUser, getCurrentUser } from '../api/auth';
+import { loginUser, registerUser, getCurrentUser, updateCurrentUser } from '../api/auth';
 import { getHealthProfile } from '../api/healthProfile';
 
 const AuthContext = createContext(null);
@@ -15,9 +11,20 @@ const AuthContext = createContext(null);
 const TOKEN_KEY = 'nutriwise_token';
 const REFRESH_TOKEN_KEY = 'nutriwise_refresh_token';
 
+function readStoredToken() {
+  return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
+}
+
+function clearStoredTokens() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(REFRESH_TOKEN_KEY);
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
+  const [token, setToken] = useState(readStoredToken);
   const [loading, setLoading] = useState(true);
   const [hasProfile, setHasProfile] = useState(null);
   const [profileData, setProfileData] = useState(null);
@@ -48,7 +55,6 @@ export function AuthProvider({ children }) {
     setHasProfile(true);
   }, []);
 
-  // Set/clear the default Authorization header on the shared Axios client
   const syncAuthHeader = useCallback((t) => {
     if (t) {
       apiClient.defaults.headers.common['Authorization'] = `Bearer ${t}`;
@@ -57,7 +63,6 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  // On mount (or token change), try to load the current user
   useEffect(() => {
     async function loadUser() {
       if (!token) {
@@ -73,9 +78,7 @@ export function AuthProvider({ children }) {
         setUser(userData);
         await refreshProfile();
       } catch {
-        // Token is invalid/expired — clear everything
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(REFRESH_TOKEN_KEY);
+        clearStoredTokens();
         setToken(null);
         setUser(null);
         setHasProfile(null);
@@ -88,8 +91,8 @@ export function AuthProvider({ children }) {
 
     loadUser();
 
-    // Listen for session expired events dispatched by API client interceptor
     const handleSessionExpired = () => {
+      clearStoredTokens();
       setToken(null);
       setUser(null);
       syncAuthHeader(null);
@@ -99,13 +102,15 @@ export function AuthProvider({ children }) {
     return () => {
       window.removeEventListener('nutriwise:session-expired', handleSessionExpired);
     };
-  }, [token, syncAuthHeader]);
+  }, [token, syncAuthHeader, refreshProfile]);
 
-  const login = async ({ email, password }) => {
+  const login = async ({ email, password, rememberMe = true }) => {
     const data = await loginUser({ email, password });
-    localStorage.setItem(TOKEN_KEY, data.access_token);
+    clearStoredTokens();
+    const storage = rememberMe ? localStorage : sessionStorage;
+    storage.setItem(TOKEN_KEY, data.access_token);
     if (data.refresh_token) {
-      localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh_token);
+      storage.setItem(REFRESH_TOKEN_KEY, data.refresh_token);
     }
     setToken(data.access_token);
     syncAuthHeader(data.access_token);
@@ -117,19 +122,23 @@ export function AuthProvider({ children }) {
   };
 
   const register = async ({ name, email, username, password }) => {
-    const userData = await registerUser({ name, email, username, password });
-    return userData;
+    return registerUser({ name, email, username, password });
   };
 
-  const logout = () => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
+  const updateUserProfile = useCallback(async (payload) => {
+    const updated = await updateCurrentUser(payload);
+    setUser(updated);
+    return updated;
+  }, []);
+
+  const logout = useCallback(() => {
+    clearStoredTokens();
     setToken(null);
     setUser(null);
     setHasProfile(null);
     setProfileData(null);
     syncAuthHeader(null);
-  };
+  }, [syncAuthHeader]);
 
   const value = {
     user,
@@ -141,6 +150,7 @@ export function AuthProvider({ children }) {
     profileLoading,
     refreshProfile,
     setProfileState,
+    updateUserProfile,
     login,
     register,
     logout,

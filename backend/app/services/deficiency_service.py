@@ -44,6 +44,69 @@ SEVERITY_SCORE_MAP: Dict[str, float] = {
     "severe": 3.0,
 }
 
+SUPPLEMENT_GUIDANCE_CATALOG: Dict[str, Dict[str, str]] = {
+    "iron": {
+        "recommended_form": "Ferrous bisglycinate (gentle on stomach) or ferrous sulfate",
+        "typical_rda_range": "8–18 mg/day (27 mg/day in pregnancy); therapeutic doses require clinician guidance",
+        "timing_and_pairing": "Take on an empty stomach or with Vitamin C; separate by 2 hours from calcium, tea, or coffee.",
+        "caution_note": "Upper limit 45 mg/day unless prescribed; confirm low ferritin before supplementing to avoid iron overload.",
+    },
+    "vitamin_d": {
+        "recommended_form": "Cholecalciferol (Vitamin D3; lichen-derived D3 for vegans)",
+        "typical_rda_range": "600–800 IU (15–20 mcg)/day maintenance",
+        "timing_and_pairing": "Take with your largest meal containing healthy fats for optimal absorption.",
+        "caution_note": "Tolerable upper limit 4,000 IU (100 mcg)/day without medical supervision; verify serum 25(OH)D.",
+    },
+    "vitamin_b12": {
+        "recommended_form": "Methylcobalamin or cyanocobalamin (sublingual or oral)",
+        "typical_rda_range": "2.4–2.6 mcg/day (higher oral doses used if absorption is reduced)",
+        "timing_and_pairing": "Best taken in the morning with or without food; consistent daily or weekly dosing works well.",
+        "caution_note": "Generally well-tolerated; discuss high-dose therapy if B12 < 200 pg/mL or neurological symptoms exist.",
+    },
+    "calcium": {
+        "recommended_form": "Calcium citrate (anytime) or calcium carbonate (with meals)",
+        "typical_rda_range": "1,000–1,200 mg/day total (food + supplements combined)",
+        "timing_and_pairing": "Split doses <= 500 mg at a time and pair with Vitamin D; avoid taking alongside iron.",
+        "caution_note": "Upper limit 2,000–2,500 mg/day; prioritize food sources first and consult a clinician if kidney-stone prone.",
+    },
+    "folate": {
+        "recommended_form": "L-methylfolate (5-MTHF) or folic acid",
+        "typical_rda_range": "400 mcg DFE/day (600 mcg DFE/day in pregnancy)",
+        "timing_and_pairing": "Take with water anytime; pairs naturally with Vitamin B12.",
+        "caution_note": "Upper limit 1,000 mcg/day from supplements; high folate can mask an underlying Vitamin B12 deficiency.",
+    },
+    "magnesium": {
+        "recommended_form": "Magnesium glycinate or magnesium citrate",
+        "typical_rda_range": "310–420 mg/day total dietary + supplemental",
+        "timing_and_pairing": "Often taken in the evening with food to minimize GI upset and support relaxation.",
+        "caution_note": "Supplemental upper limit 350 mg/day; caution in impaired kidney function.",
+    },
+    "zinc": {
+        "recommended_form": "Zinc picolinate, bisglycinate, or gluconate",
+        "typical_rda_range": "8–11 mg/day",
+        "timing_and_pairing": "Take with a meal to prevent nausea; separate from high-dose iron or calcium.",
+        "caution_note": "Upper limit 40 mg/day; chronic excess zinc can induce copper deficiency.",
+    },
+    "vitamin_a": {
+        "recommended_form": "Beta-carotene (provitamin A carotenoid)",
+        "typical_rda_range": "700–900 mcg RAE/day",
+        "timing_and_pairing": "Take with a meal containing dietary fat.",
+        "caution_note": "Avoid high-dose preformed Vitamin A (retinol > 3,000 mcg/day), especially during pregnancy.",
+    },
+    "vitamin_c": {
+        "recommended_form": "Ascorbic acid or buffered sodium ascorbate",
+        "typical_rda_range": "75–90 mg/day",
+        "timing_and_pairing": "Pairs well with iron-rich plant meals to enhance non-heme iron uptake.",
+        "caution_note": "Upper limit 2,000 mg/day; high doses may cause GI discomfort or oxalate kidney stones in susceptible individuals.",
+    },
+    "vitamin_b6": {
+        "recommended_form": "Pyridoxal-5-phosphate (P5P) or pyridoxine HCl",
+        "typical_rda_range": "1.3–1.9 mg/day",
+        "timing_and_pairing": "Take earlier in the day with food alongside a balanced diet.",
+        "caution_note": "Upper limit 100 mg/day; chronic excessive Vitamin B6 supplementation can cause peripheral neuropathy.",
+    },
+}
+
 RECOMMENDATION_CATALOG: Dict[str, Dict[str, Any]] = {
     "iron": {
         "title": "Boost Bioavailable Iron Intake",
@@ -162,24 +225,37 @@ def aggregate_user_data(db: Session, user_id: int) -> Tuple[Dict[str, Any], Dict
         "calories", "protein_g", "carbs_g", "fat_g", "fiber_g",
         "iron_mg", "vitamin_d_mcg", "vitamin_b12_mcg", "calcium_mg",
         "folate_mcg", "vitamin_a_mcg", "vitamin_c_mg",
+        "magnesium_mg", "zinc_mg", "vitamin_b6_mg",
     ]
     for e in entries:
         for f in nutrient_fields:
-            daily_totals[e.entry_date][f] += float(getattr(e, f) or 0.0)
+            daily_totals[e.entry_date][f] += float(getattr(e, f, 0.0) or 0.0)
 
-    num_days = len(daily_totals)
+    # Exclude an incomplete partial "today" (< 600 kcal) if full prior days exist
+    complete_days = {d: vals for d, vals in daily_totals.items() if vals["calories"] >= 600.0}
+    if today in daily_totals and daily_totals[today]["calories"] < 600.0 and complete_days:
+        eval_totals = {d: vals for d, vals in daily_totals.items() if d != today}
+    else:
+        eval_totals = daily_totals
+
+    num_days = len(eval_totals)
+    full_diary_days = sum(1 for vals in eval_totals.values() if vals["calories"] >= 800.0)
     dietary_intake: Dict[str, float] = {}
     if num_days > 0:
         for f in nutrient_fields:
-            dietary_intake[f] = round(sum(day[f] for day in daily_totals.values()) / num_days, 3)
-        # Estimate Mg/Zn/B6 proportionally from logged calories/protein if not tracked in FoodDiaryEntry
+            dietary_intake[f] = round(sum(day[f] for day in eval_totals.values()) / num_days, 3)
+        # Fallback proportional estimate only if legacy diary entries had zero logged Mg/Zn/B6
         cal_scale = dietary_intake["calories"] / 2000.0
-        dietary_intake["magnesium_mg"] = round(260.0 * cal_scale, 2)
-        dietary_intake["zinc_mg"] = round(9.0 * cal_scale, 2)
-        dietary_intake["vitamin_b6_mg"] = round(1.6 * cal_scale, 2)
+        if dietary_intake["magnesium_mg"] == 0.0 and dietary_intake["calories"] > 0:
+            dietary_intake["magnesium_mg"] = round(260.0 * cal_scale, 2)
+        if dietary_intake["zinc_mg"] == 0.0 and dietary_intake["calories"] > 0:
+            dietary_intake["zinc_mg"] = round(9.0 * cal_scale, 2)
+        if dietary_intake["vitamin_b6_mg"] == 0.0 and dietary_intake["calories"] > 0:
+            dietary_intake["vitamin_b6_mg"] = round(1.6 * cal_scale, 2)
     else:
-        for f in nutrient_fields + ["magnesium_mg", "zinc_mg", "vitamin_b6_mg"]:
+        for f in nutrient_fields:
             dietary_intake[f] = 0.0
+    dietary_intake["full_diary_days"] = float(full_diary_days)
 
     # 3. Active Symptoms (most recent 14 days, taking max severity per symptom)
     sym_cutoff = today - timedelta(days=14)
@@ -202,8 +278,11 @@ def aggregate_user_data(db: Session, user_id: int) -> Tuple[Dict[str, Any], Dict
     for s in symptoms_rows:
         name = (s.symptom_name or "").strip().lower()
         score = SEVERITY_SCORE_MAP.get((s.severity or "").strip().lower(), 1.0)
-        if "fatigue" in name or "tired" in name or "weak" in name:
+        if "fatigue" in name or "tired" in name:
             symptom_scores["fatigue"] = max(symptom_scores.get("fatigue", 0.0), score)
+        elif "muscle" in name or "weak" in name:
+            symptom_scores["muscle_weakness"] = max(symptom_scores.get("muscle_weakness", 0.0), score)
+            symptom_scores["fatigue"] = max(symptom_scores.get("fatigue", 0.0), score * 0.5)
         elif "sleep" in name or "insomnia" in name:
             symptom_scores["sleep_trouble"] = max(symptom_scores.get("sleep_trouble", 0.0), score)
         elif "mood" in name or "depress" in name or "anxi" in name:
@@ -212,6 +291,14 @@ def aggregate_user_data(db: Session, user_id: int) -> Tuple[Dict[str, Any], Dict
             symptom_scores["concentration_trouble"] = max(symptom_scores.get("concentration_trouble", 0.0), score)
         elif "appetite" in name:
             symptom_scores["appetite_change"] = max(symptom_scores.get("appetite_change", 0.0), score)
+        elif "hair" in name:
+            symptom_scores["hair_loss"] = max(symptom_scores.get("hair_loss", 0.0), score)
+        elif "pale" in name or "skin" in name:
+            symptom_scores["pale_skin"] = max(symptom_scores.get("pale_skin", 0.0), score)
+        elif "nail" in name:
+            symptom_scores["brittle_nails"] = max(symptom_scores.get("brittle_nails", 0.0), score)
+        elif "infect" in name or "immun" in name:
+            symptom_scores["frequent_infections"] = max(symptom_scores.get("frequent_infections", 0.0), score)
 
     # 4. Latest Lab Results per biomarker
     lab_rows = (
@@ -244,10 +331,18 @@ def aggregate_user_data(db: Session, user_id: int) -> Tuple[Dict[str, Any], Dict
         elif "mcv" in tname and "mcv" not in lab_results:
             lab_results["mcv"] = val
 
+    is_partial_diet = (full_diary_days < 3) or (dietary_intake["calories"] < 800.0)
     readiness = {
         "profile_complete": bool(hp and hp.age is not None and hp.gender is not None),
         "dietary_preference": profile_payload["dietary_preference"],
         "food_diary_days": num_days,
+        "full_diary_days": full_diary_days,
+        "is_partial_diet": is_partial_diet,
+        "data_sufficiency_warning": (
+            "Limited dietary history (< 3 full days or < 800 kcal/day average). Log 3+ full days or add blood tests for higher confidence."
+            if is_partial_diet and not lab_rows
+            else None
+        ),
         "food_entries_count": len(entries),
         "avg_daily_calories": dietary_intake["calories"],
         "symptoms_count": len(symptoms_rows),
@@ -290,6 +385,7 @@ def generate_recommendations(
             "suggested_foods": foods,
             "absorption_tip": meta["tip"],
             "clinical_guidance": meta["clinical_note"],
+            "supplement_guidance": SUPPLEMENT_GUIDANCE_CATALOG.get(nutrient),
         })
         if len(recs) >= max_items:
             break

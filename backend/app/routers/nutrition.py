@@ -28,6 +28,9 @@ class NutritionSearchResult(BaseModel):
     vitamin_d_100g: Optional[float] = 0.0
     vitamin_b12_100g: Optional[float] = 0.0
     folate_100g: Optional[float] = 0.0
+    magnesium_100g: Optional[float] = 0.0
+    zinc_100g: Optional[float] = 0.0
+    vitamin_b6_100g: Optional[float] = 0.0
     default_serving_g: float
     serving_unit: Optional[str] = "g"
     source: Optional[str] = None

@@ -45,7 +45,8 @@ apiClient.interceptors.response.use(
         originalRequest.url?.includes('/api/auth/refresh');
 
       if (!isAuthUrl) {
-        const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+        const useSession = !localStorage.getItem(REFRESH_TOKEN_KEY) && !!sessionStorage.getItem(REFRESH_TOKEN_KEY);
+        const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY) || sessionStorage.getItem(REFRESH_TOKEN_KEY);
 
         if (refreshToken) {
           if (isRefreshing) {
@@ -68,10 +69,11 @@ apiClient.interceptors.response.use(
             });
 
             const { access_token, refresh_token: newRefreshToken } = refreshResponse.data;
+            const storage = useSession ? sessionStorage : localStorage;
 
-            localStorage.setItem(TOKEN_KEY, access_token);
+            storage.setItem(TOKEN_KEY, access_token);
             if (newRefreshToken) {
-              localStorage.setItem(REFRESH_TOKEN_KEY, newRefreshToken);
+              storage.setItem(REFRESH_TOKEN_KEY, newRefreshToken);
             }
 
             apiClient.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
@@ -83,6 +85,8 @@ apiClient.interceptors.response.use(
             processQueue(refreshError, null);
             localStorage.removeItem(TOKEN_KEY);
             localStorage.removeItem(REFRESH_TOKEN_KEY);
+            sessionStorage.removeItem(TOKEN_KEY);
+            sessionStorage.removeItem(REFRESH_TOKEN_KEY);
             delete apiClient.defaults.headers.common['Authorization'];
             window.dispatchEvent(new Event('nutriwise:session-expired'));
             return Promise.reject(refreshError);
@@ -102,5 +106,20 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+export function setStoredTokens(accessToken, refreshToken) {
+  const useSession =
+    !localStorage.getItem(TOKEN_KEY) &&
+    !localStorage.getItem(REFRESH_TOKEN_KEY) &&
+    (!!sessionStorage.getItem(TOKEN_KEY) || !!sessionStorage.getItem(REFRESH_TOKEN_KEY));
+  const storage = useSession ? sessionStorage : localStorage;
+  if (accessToken) {
+    storage.setItem(TOKEN_KEY, accessToken);
+    apiClient.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
+  }
+  if (refreshToken) {
+    storage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  }
+}
 
 export default apiClient;

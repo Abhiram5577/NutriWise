@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import {
   assessDeficiencyRisk,
   getAssessmentHistory,
@@ -9,6 +8,7 @@ import { getHealthProfile } from '../api/healthProfile';
 import { getFoodEntries } from '../api/foodDiary';
 import { getSymptoms } from '../api/symptoms';
 import { getLabResults } from '../api/labResults';
+import InfoTooltip from '../components/InfoTooltip';
 import './AiInsights.css';
 
 const NUTRIENT_LABELS = {
@@ -24,66 +24,62 @@ const NUTRIENT_LABELS = {
   vitamin_b6: 'Vitamin B6',
 };
 
-const NUTRIENT_COLORS = {
-  iron: '#9B3B48',
-  vitamin_d: '#C49346',
-  vitamin_b12: '#6D28D9',
-  calcium: '#1D4ED8',
-  folate: '#2D6A4F',
-  magnesium: '#0F766E',
-  zinc: '#4338CA',
-  vitamin_a: '#D97706',
-  vitamin_c: '#EA580C',
-  vitamin_b6: '#0284C7',
+const FEATURE_LABELS = {
+  iron_rda_ratio: 'Iron Intake vs. RDA',
+  vitamin_d_rda_ratio: 'Vitamin D Intake vs. RDA',
+  vitamin_b12_rda_ratio: 'Vitamin B12 Intake vs. RDA',
+  calcium_rda_ratio: 'Calcium Intake vs. RDA',
+  folate_rda_ratio: 'Folate Intake vs. RDA',
+  magnesium_rda_ratio: 'Magnesium Intake vs. RDA',
+  zinc_rda_ratio: 'Zinc Intake vs. RDA',
+  vitamin_a_rda_ratio: 'Vitamin A Intake vs. RDA',
+  vitamin_c_rda_ratio: 'Vitamin C Intake vs. RDA',
+  vitamin_b6_rda_ratio: 'Vitamin B6 Intake vs. RDA',
+  dietary_preference: 'Dietary Pattern',
+  bmi: 'Body Mass Index (BMI)',
+  age: 'Age',
+  gender: 'Biological Sex',
+  activity_level: 'Activity Level',
+  smoking_status: 'Smoking Status',
+  pregnancy_status: 'Pregnancy / Lactation Status',
 };
 
-function NutrientIcon({ nutrientKey }) {
-  const color = NUTRIENT_COLORS[nutrientKey] || '#2D6A4F';
-  if (nutrientKey === 'iron') {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
-      </svg>
-    );
+function formatFeatureLabel(raw) {
+  if (!raw) return 'Contributing Factor';
+  const key = String(raw).trim().toLowerCase();
+  if (FEATURE_LABELS[key]) return FEATURE_LABELS[key];
+  if (key.endsWith('_rda_ratio')) {
+    const nut = key.replace('_rda_ratio', '');
+    return `${NUTRIENT_LABELS[nut] || nut.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} Intake vs. RDA`;
   }
-  if (nutrientKey === 'vitamin_d') {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-      </svg>
-    );
+  if (key.startsWith('symptom_')) {
+    const sym = key.replace('symptom_', '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    return `Symptom: ${sym}`;
   }
-  if (nutrientKey === 'calcium') {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2" />
-      </svg>
-    );
-  }
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="8" />
-      <path d="M9 12h6M12 9v6" />
-    </svg>
-  );
+  return String(raw)
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function formatStamp(isoString) {
-  const dt = isoString ? new Date(isoString) : new Date();
-  return dt.toLocaleString('en-GB', {
-    day: '2-digit',
+function getBarColor(riskLevel) {
+  if (riskLevel === 'High') return '#DC2626';
+  if (riskLevel === 'Moderate') return '#D97706';
+  return '#167A45';
+}
+
+function getPillClass(riskLevel) {
+  if (riskLevel === 'High') return 'pill-high';
+  if (riskLevel === 'Moderate') return 'pill-moderate';
+  return 'pill-low';
+}
+
+function formatShortDate(iso) {
+  if (!iso) return 'Latest';
+  return new Date(iso).toLocaleDateString('en-US', {
     month: 'short',
+    day: 'numeric',
     year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
   });
-}
-
-function getRiskLevelFromPct(pct) {
-  if (pct >= 60) return 'High';
-  if (pct >= 30) return 'Moderate';
-  return 'Low';
 }
 
 export default function AiInsights() {
@@ -92,19 +88,17 @@ export default function AiInsights() {
   const [predictions, setPredictions] = useState([]);
   const [recommendations, setRecommendations] = useState([]);
   const [selectedNutrient, setSelectedNutrient] = useState('iron');
-  const [lastAssessedAt, setLastAssessedAt] = useState(null);
   const [activeAssessmentId, setActiveAssessmentId] = useState(null);
+  const [assessmentHistory, setAssessmentHistory] = useState([]);
+  const [explainOpen, setExplainOpen] = useState(true);
 
-  const [myStats, setMyStats] = useState({
+  const [readiness, setReadiness] = useState({
     profile: false,
-    entries: 0,
     foodDays: 0,
     symptoms: 0,
     labs: 0,
-    latestLabDate: null,
+    dataSufficiencyWarning: null,
   });
-
-  const [assessmentHistory, setAssessmentHistory] = useState([]);
 
   async function refreshHistory() {
     try {
@@ -113,13 +107,10 @@ export default function AiInsights() {
         setAssessmentHistory(rows);
         return rows;
       }
-    } catch {
-      // ignore if no history yet
-    }
+    } catch { /* ignore */ }
     return [];
   }
 
-  // Load user's PostgreSQL data readiness + assessment history on mount
   useEffect(() => {
     async function init() {
       try {
@@ -130,39 +121,35 @@ export default function AiInsights() {
           getLabResults(),
           getAssessmentHistory(),
         ]);
-
         const entriesList = f.status === 'fulfilled' && Array.isArray(f.value) ? f.value : [];
         const uniqueDays = new Set(entriesList.map((e) => e.entry_date).filter(Boolean)).size;
         const labsList = l.status === 'fulfilled' && Array.isArray(l.value) ? l.value : [];
-        const sortedLabs = [...labsList].sort((a, b) => (a.test_date < b.test_date ? 1 : -1));
         const profileObj = p.status === 'fulfilled' ? p.value : null;
 
-        setMyStats({
+        setReadiness({
           profile: Boolean(profileObj && profileObj.age && profileObj.gender),
-          entries: entriesList.length,
           foodDays: uniqueDays,
           symptoms: s.status === 'fulfilled' && Array.isArray(s.value) ? s.value.length : 0,
           labs: labsList.length,
-          latestLabDate: sortedLabs[0]?.test_date || null,
         });
 
         const historyRows = hist.status === 'fulfilled' && Array.isArray(hist.value) ? hist.value : [];
         setAssessmentHistory(historyRows);
-
         if (historyRows.length > 0) {
           const latest = historyRows[0];
           const preds = Array.isArray(latest.predictions) ? latest.predictions : [];
           setPredictions(preds);
           setRecommendations(Array.isArray(latest.recommendations) ? latest.recommendations : []);
           setActiveAssessmentId(latest.id);
-          setLastAssessedAt(formatStamp(latest.created_at));
-          if (preds.length > 0) {
-            setSelectedNutrient(preds[0].nutrient);
+          if (latest.data_snapshot?.data_sufficiency_warning) {
+            setReadiness((prev) => ({
+              ...prev,
+              dataSufficiencyWarning: latest.data_snapshot.data_sufficiency_warning,
+            }));
           }
+          if (preds.length > 0) setSelectedNutrient(preds[0].nutrient);
         }
-      } catch {
-        // leave empty readiness state
-      }
+      } catch { /* ignore */ }
     }
     init();
   }, []);
@@ -176,23 +163,11 @@ export default function AiInsights() {
       setPredictions(preds);
       setRecommendations(Array.isArray(res.recommendations) ? res.recommendations : []);
       setActiveAssessmentId(res.assessment_id || null);
-      setLastAssessedAt(formatStamp(res.created_at));
-
-      if (res.readiness) {
-        setMyStats((prev) => ({
-          ...prev,
-          profile: Boolean(res.readiness.profile_complete),
-          entries: res.readiness.food_entries_count ?? prev.entries,
-          foodDays: res.readiness.food_diary_days ?? prev.foodDays,
-          symptoms: res.readiness.symptoms_count ?? prev.symptoms,
-          labs: res.readiness.blood_tests_count ?? prev.labs,
-          latestLabDate: res.readiness.latest_lab_date ?? prev.latestLabDate,
-        }));
-      }
-
-      if (preds.length > 0) {
-        setSelectedNutrient(preds[0].nutrient);
-      }
+      setReadiness((prev) => ({
+        ...prev,
+        dataSufficiencyWarning: res.readiness?.data_sufficiency_warning || null,
+      }));
+      if (preds.length > 0) setSelectedNutrient(preds[0].nutrient);
       await refreshHistory();
     } catch (err) {
       setError(err.response?.data?.detail || 'Unable to run deficiency risk assessment.');
@@ -201,19 +176,17 @@ export default function AiInsights() {
     }
   }
 
-  async function handleSelectHistory(assessmentId) {
+  async function handleSelectHistory(id) {
+    if (!id) return;
     setLoading(true);
     setError(null);
     try {
-      const item = await getAssessmentById(assessmentId);
+      const item = await getAssessmentById(Number(id));
       const preds = Array.isArray(item.predictions) ? item.predictions : [];
       setPredictions(preds);
       setRecommendations(Array.isArray(item.recommendations) ? item.recommendations : []);
       setActiveAssessmentId(item.id);
-      setLastAssessedAt(formatStamp(item.created_at));
-      if (preds.length > 0) {
-        setSelectedNutrient(preds[0].nutrient);
-      }
+      if (preds.length > 0) setSelectedNutrient(preds[0].nutrient);
     } catch (err) {
       setError(err.response?.data?.detail || 'Could not load saved assessment.');
     } finally {
@@ -221,422 +194,242 @@ export default function AiInsights() {
     }
   }
 
-  function handleDownloadHistoryItem(item) {
-    const blob = new Blob([JSON.stringify(item, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `nutriwise-assessment-${item.id}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  const overallRisk = useMemo(() => {
-    if (predictions.length === 0) return { pct: 0, level: 'Low' };
-    const avg = Math.round(predictions.reduce((s, r) => s + (r.risk_pct || 0), 0) / predictions.length);
-    const hasHigh = predictions.some((r) => r.risk_level === 'High');
-    const level = hasHigh && avg >= 40 ? 'High' : getRiskLevelFromPct(avg);
-    return { pct: avg, level };
-  }, [predictions]);
-
-  const selectedResult = useMemo(
-    () => predictions.find((p) => p.nutrient === selectedNutrient) || predictions[0] || null,
-    [predictions, selectedNutrient]
+  const sortedPredictions = useMemo(
+    () => [...predictions].sort((a, b) => (b.risk_pct || 0) - (a.risk_pct || 0)),
+    [predictions]
   );
 
-  const gaugeRadius = 64;
-  const gaugeArc = Math.PI * gaugeRadius;
-  const gaugeOffset = gaugeArc - (Math.min(Math.max(overallRisk.pct, 0), 100) / 100) * gaugeArc;
+  const overallRiskPct = useMemo(() => {
+    if (predictions.length === 0) return 0;
+    return Math.round(predictions.reduce((s, r) => s + (r.risk_pct || 0), 0) / predictions.length);
+  }, [predictions]);
+
+  const overallLevel = overallRiskPct >= 60 ? 'High' : overallRiskPct >= 30 ? 'Moderate' : 'Low';
+  const activePred = predictions.find((p) => p.nutrient === selectedNutrient) || sortedPredictions[0];
+
+  const ringRadius = 58;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCirc - (Math.min(100, overallRiskPct) / 100) * ringCirc;
 
   return (
-    <div className="page-container dr-page">
-      {/* Page Header */}
-      <header className="dr-header fade-in">
-        <div className="dr-header-left">
-          <div className="dr-header-icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3l1.9 4.5L18.5 9l-4.6 1.5L12 15l-1.9-4.5L5.5 9l4.6-1.5L12 3z" />
-              <path d="M5 17l.9 2.1L8 20l-2.1.9L5 23l-.9-2.1L2 20l2.1-.9L5 17z" />
-            </svg>
-          </div>
-          <div>
-            <h1 className="dr-title">Deficiency Risk Assessment</h1>
-            <p className="dr-subtitle">
-              Get personalized nutritional deficiency risk estimates, contributing factors, and practical recommendations.
-            </p>
-          </div>
+    <div className="page-container fade-in">
+      {/* ── Page Header ── */}
+      <div className="page-header-row">
+        <div>
+          <h1 className="page-title">AI Insights</h1>
+          <p className="page-subtitle">Your personalized nutritional deficiency risk assessment.</p>
         </div>
-      </header>
 
-      {error && (
-        <div className="dr-error-banner fade-in">
-          <span>!</span>
-          <span>{error}</span>
-        </div>
-      )}
-
-      {/* 3-Column Deficiency Risk Assessment Workspace */}
-      <div className="dr-workspace">
-        {/* Left Column: Your Data for Assessment */}
-        <aside className="glass-card dr-card dr-data-card fade-in">
-          <h2 className="dr-card-title">Your Data for Assessment</h2>
-
-          <div className="dr-source-list">
-            <Link to="/health-profile" className="dr-source-item">
-              <div className="dr-source-left">
-                <span className="dr-source-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                    <circle cx="12" cy="7" r="4" />
-                  </svg>
-                </span>
-                <div>
-                  <div className="dr-source-name">Health Profile</div>
-                  <div className="dr-source-meta">
-                    {myStats.profile ? 'Age, gender, height, weight ready' : 'Add biometrics & lifestyle'}
-                  </div>
-                </div>
-              </div>
-              <span className={`dr-check-circle ${myStats.profile ? 'dr-check-circle--done' : ''}`} aria-hidden="true">
-                ✓
-              </span>
-            </Link>
-
-            <Link to="/food-diary" className="dr-source-item">
-              <div className="dr-source-left">
-                <span className="dr-source-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
-                    <path d="M7 2v20" />
-                    <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
-                  </svg>
-                </span>
-                <div>
-                  <div className="dr-source-name">Food Diary</div>
-                  <div className="dr-source-meta">
-                    {myStats.entries > 0 ? `${myStats.entries} meals (${myStats.foodDays}d)` : 'No meals logged yet'}
-                  </div>
-                </div>
-              </div>
-              <span className={`dr-check-circle ${myStats.entries > 0 ? 'dr-check-circle--done' : ''}`} aria-hidden="true">
-                ✓
-              </span>
-            </Link>
-
-            <Link to="/symptoms" className="dr-source-item">
-              <div className="dr-source-left">
-                <span className="dr-source-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9 11l3 3L22 4" />
-                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-                  </svg>
-                </span>
-                <div>
-                  <div className="dr-source-name">Symptoms</div>
-                  <div className="dr-source-meta">
-                    {myStats.symptoms > 0 ? `${myStats.symptoms} symptoms recorded` : 'No symptoms recorded'}
-                  </div>
-                </div>
-              </div>
-              <span className={`dr-check-circle ${myStats.symptoms > 0 ? 'dr-check-circle--done' : ''}`} aria-hidden="true">
-                ✓
-              </span>
-            </Link>
-
-            <Link to="/blood-tests" className="dr-source-item">
-              <div className="dr-source-left">
-                <span className="dr-source-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2" />
-                    <path d="M8.5 2h7" />
-                  </svg>
-                </span>
-                <div>
-                  <div className="dr-source-name">
-                    Blood Tests <span className="dr-optional-tag">(Optional)</span>
-                  </div>
-                  <div className="dr-source-meta">
-                    {myStats.latestLabDate ? `${myStats.labs} results • ${myStats.latestLabDate}` : 'Optional lab biomarkers'}
-                  </div>
-                </div>
-              </div>
-              <span className={`dr-check-circle ${myStats.labs > 0 ? 'dr-check-circle--done' : ''}`} aria-hidden="true">
-                ✓
-              </span>
-            </Link>
-          </div>
+        <div className="ai-header-controls">
+          {assessmentHistory.length > 0 && (
+            <select
+              className="dash-timeframe-select"
+              value={activeAssessmentId || ''}
+              onChange={(e) => handleSelectHistory(e.target.value)}
+              aria-label="Select assessment date"
+            >
+              {assessmentHistory.map((h) => (
+                <option key={h.id} value={h.id}>
+                  Assessment: {formatShortDate(h.created_at)}
+                </option>
+              ))}
+            </select>
+          )}
 
           <button
             type="button"
-            className="btn btn-primary dr-run-btn"
+            className="btn btn-primary"
             onClick={handleRunAssessment}
             disabled={loading}
+            id="run-assessment-btn"
           >
-            {loading ? 'Running Assessment…' : 'Run Assessment'}
+            {loading ? 'Analyzing…' : 'Run Assessment'}
           </button>
-
-          <div className="dr-last-run">
-            {lastAssessedAt ? `Last assessment: ${lastAssessedAt}` : 'Click Run Assessment to evaluate'}
-          </div>
-        </aside>
-
-        {/* Center Column: Overall Risk + Deficiency Risk by Nutrient */}
-        <main className="dr-center-col fade-in fade-in-delay-1">
-          {/* Top Overall Risk Card */}
-          <section className="glass-card dr-card">
-            <h2 className="dr-card-title">Nutritional Deficiency Risk Assessment</h2>
-            <div className="dr-overall-body">
-              <div className="dr-gauge-wrap">
-                <svg className="dr-gauge-svg" width="160" height="96" viewBox="0 0 160 96">
-                  <defs>
-                    <linearGradient id="drGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#4CAF50" />
-                      <stop offset="50%" stopColor="#E5A93B" />
-                      <stop offset="100%" stopColor="#D94E41" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M 16 82 A 64 64 0 0 1 144 82"
-                    fill="none"
-                    stroke="#E5ECE7"
-                    strokeWidth="12"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M 16 82 A 64 64 0 0 1 144 82"
-                    fill="none"
-                    stroke="url(#drGaugeGrad)"
-                    strokeWidth="12"
-                    strokeLinecap="round"
-                    strokeDasharray={gaugeArc}
-                    strokeDashoffset={gaugeOffset}
-                  />
-                </svg>
-                <div className="dr-gauge-center">
-                  <div className="dr-gauge-label">Overall Risk</div>
-                  <span className={`dr-risk-pill dr-risk-pill--${overallRisk.level.toLowerCase()}`}>
-                    {overallRisk.level}
-                  </span>
-                  <div className="dr-gauge-pct">({overallRisk.pct}%)</div>
-                </div>
-              </div>
-
-              <div className="dr-overall-callout">
-                <span className="dr-callout-icon" aria-hidden="true">i</span>
-                <p>
-                  {predictions.length === 0
-                    ? 'Click "Run Assessment" to analyze your Health Profile, Food Diary, Symptoms, and optional Blood Tests.'
-                    : overallRisk.level === 'High'
-                      ? 'Elevated nutritional deficiency risk detected. Review contributing factors and prioritize targeted meals.'
-                      : overallRisk.level === 'Moderate'
-                        ? 'You have a moderate risk of certain nutritional deficiencies. Review the details below and follow the recommendations.'
-                        : 'Your current nutritional risk profile looks balanced. Keep maintaining diverse, nutrient-dense meals.'}
-                </p>
-              </div>
-            </div>
-          </section>
-
-          {/* Deficiency Risk by Nutrient Table */}
-          <section className="glass-card dr-card">
-            <h2 className="dr-card-title">Deficiency Risk by Nutrient</h2>
-
-            {loading && predictions.length === 0 ? (
-              <div className="dr-loading-box">Calculating nutrient risk estimates…</div>
-            ) : predictions.length === 0 ? (
-              <div className="dr-loading-box">No assessment loaded yet. Click Run Assessment to begin.</div>
-            ) : (
-              <div className="dr-table-wrap">
-                <table className="dr-nutrient-table">
-                  <thead>
-                    <tr>
-                      <th>Nutrient</th>
-                      <th>Risk Level</th>
-                      <th>Probability</th>
-                      <th>Confidence</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {predictions.map((row) => {
-                      const isSelected = (selectedResult?.nutrient || selectedNutrient) === row.nutrient;
-                      const levelSlug = (row.risk_level || 'Low').toLowerCase();
-                      const pct = Math.round(row.risk_pct ?? (row.updated_risk || 0) * 100);
-                      return (
-                        <tr
-                          key={row.nutrient}
-                          className={`dr-nutrient-row ${isSelected ? 'dr-nutrient-row--selected' : ''}`}
-                          onClick={() => setSelectedNutrient(row.nutrient)}
-                        >
-                          <td>
-                            <div className="dr-nutrient-name">
-                              <NutrientIcon nutrientKey={row.nutrient} />
-                              <span>{NUTRIENT_LABELS[row.nutrient] || row.nutrient}</span>
-                            </div>
-                            {row.blood_test_used && (
-                              <span className="dr-lab-badge" title={row.lab_evidence}>
-                                Lab Evidence
-                              </span>
-                            )}
-                          </td>
-                          <td>
-                            <span className={`dr-risk-pill dr-risk-pill--${levelSlug}`}>
-                              {row.risk_level}
-                            </span>
-                          </td>
-                          <td className="dr-prob-cell">{pct}%</td>
-                          <td>
-                            <span className="dr-conf-tag">{row.confidence_level || 'Moderate'}</span>
-                          </td>
-                          <td>
-                            <div className="dr-status-track">
-                              <div
-                                className={`dr-status-fill dr-status-fill--${levelSlug}`}
-                                style={{ width: `${Math.max(8, pct)}%` }}
-                              />
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            <div className="dr-disclaimer-box">
-              <span className="dr-callout-icon" aria-hidden="true">i</span>
-              <span>
-                These are risk estimates, not a medical diagnosis. Please consult a healthcare professional for proper evaluation.
-              </span>
-            </div>
-          </section>
-        </main>
-
-        {/* Right Column: Stacked Cards */}
-        <aside className="dr-right-col fade-in fade-in-delay-2">
-          {/* 1. Contributing Factors */}
-          <section className="glass-card dr-card">
-            <div className="dr-panel-head">
-              <h2 className="dr-card-title" style={{ marginBottom: 0 }}>
-                Contributing Factors ({NUTRIENT_LABELS[selectedResult?.nutrient || selectedNutrient] || selectedNutrient})
-              </h2>
-            </div>
-
-            <div className="dr-factors-list">
-              {selectedResult?.blood_test_used && selectedResult?.lab_evidence && (
-                <div className="dr-factor-item dr-factor-item--lab">
-                  <span className="dr-factor-cat">lab evidence</span>
-                  <span className="dr-factor-text">{selectedResult.lab_evidence}</span>
-                </div>
-              )}
-
-              {selectedResult?.contributing_factors?.length > 0 ? (
-                selectedResult.contributing_factors.slice(0, 5).map((c, idx) => {
-                  const cat = (c.category || 'dietary').toLowerCase();
-                  const impactArrow = c.impact === 'reduces_risk' ? '↓' : '↑';
-                  return (
-                    <div key={idx} className={`dr-factor-item dr-factor-item--${cat}`}>
-                      <span className="dr-factor-cat">
-                        {cat} {impactArrow}
-                      </span>
-                      <span className="dr-factor-text">{c.description || c.feature}</span>
-                    </div>
-                  );
-                })
-              ) : (
-                <p className="dr-empty-note">
-                  Run an assessment and select any nutrient row to inspect SHAP and biomarker drivers.
-                </p>
-              )}
-            </div>
-          </section>
-
-          {/* 2. Personalized Recommendations */}
-          <section className="glass-card dr-card">
-            <h2 className="dr-card-title">Personalized Recommendations</h2>
-            {recommendations.length > 0 ? (
-              <ul className="dr-rec-list">
-                {recommendations.map((rec, idx) => (
-                  <li key={idx} className="dr-rec-item">
-                    <span className="dr-check-circle dr-check-circle--done dr-check-circle--sm" aria-hidden="true">✓</span>
-                    <div>
-                      <div className="dr-rec-title">
-                        {rec.title} ({NUTRIENT_LABELS[rec.nutrient] || rec.nutrient} • {rec.risk_pct}%)
-                      </div>
-                      {Array.isArray(rec.suggested_foods) && rec.suggested_foods.length > 0 && (
-                        <div className="dr-rec-detail">
-                          <strong>Foods:</strong> {rec.suggested_foods.slice(0, 4).join(', ')}
-                        </div>
-                      )}
-                      {rec.absorption_tip && <div className="dr-rec-detail">{rec.absorption_tip}</div>}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="dr-empty-note">
-                Tailored food and absorption recommendations will appear here after running an assessment.
-              </p>
-            )}
-          </section>
-
-          {/* 3. Previous Assessments */}
-          <section className="glass-card dr-card">
-            <div className="dr-panel-head">
-              <h2 className="dr-card-title" style={{ marginBottom: 0 }}>Previous Assessments</h2>
-            </div>
-
-            {assessmentHistory.length === 0 ? (
-              <p className="dr-empty-note">Run an assessment to save a snapshot in PostgreSQL.</p>
-            ) : (
-              <div className="dr-history-list">
-                {assessmentHistory.slice(0, 5).map((item) => {
-                  const isCurrent = activeAssessmentId === item.id;
-                  const level = item.top_risk_level || 'Low';
-                  return (
-                    <div
-                      key={item.id}
-                      className={`dr-history-row ${isCurrent ? 'dr-history-row--active' : ''}`}
-                    >
-                      <span className="dr-history-date">{formatStamp(item.created_at)}</span>
-                      <span className={`dr-risk-pill dr-risk-pill--${level.toLowerCase()}`}>
-                        {level}
-                      </span>
-                      <div className="dr-history-actions">
-                        <button
-                          type="button"
-                          className="dr-icon-btn"
-                          title="Load saved assessment"
-                          aria-label={`Load assessment ${item.id}`}
-                          onClick={() => handleSelectHistory(item.id)}
-                        >
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                            <circle cx="12" cy="12" r="3" />
-                          </svg>
-                        </button>
-                        <button
-                          type="button"
-                          className="dr-icon-btn"
-                          title="Download JSON report"
-                          aria-label={`Download assessment ${item.id}`}
-                          onClick={() => handleDownloadHistoryItem(item)}
-                        >
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                            <polyline points="7 10 12 15 17 10" />
-                            <line x1="12" y1="15" x2="12" y2="3" />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        </aside>
+        </div>
       </div>
+
+      {/* Data Readiness Strip */}
+      <div className="ai-readiness-strip">
+        <span className={`ai-ready-chip ${readiness.profile ? 'ready' : ''}`}>
+          {readiness.profile ? '✓' : '○'} Health Profile
+        </span>
+        <span className={`ai-ready-chip ${readiness.foodDays > 0 ? 'ready' : ''}`}>
+          {readiness.foodDays > 0 ? '✓' : '○'} Food Diary ({readiness.foodDays}d)
+        </span>
+        <span className={`ai-ready-chip ${readiness.symptoms > 0 ? 'ready' : ''}`}>
+          {readiness.symptoms > 0 ? '✓' : '○'} Symptoms ({readiness.symptoms})
+        </span>
+        <span className={`ai-ready-chip ${readiness.labs > 0 ? 'ready' : ''}`}>
+          {readiness.labs > 0 ? '✓' : '○'} Blood Tests ({readiness.labs})
+        </span>
+      </div>
+
+      {error && <div className="hp-alert hp-alert--error">{error}</div>}
+      {readiness.dataSufficiencyWarning && (
+        <div className="fd-readonly-banner" style={{ marginBottom: '1rem' }}>
+          ℹ️ {readiness.dataSufficiencyWarning}
+        </div>
+      )}
+
+      {predictions.length === 0 ? (
+        <div className="nw-card widget-empty">
+          <div className="widget-empty-icon">✨</div>
+          <p className="widget-empty-text">
+            No deficiency risk assessment yet. Click <strong>Run Assessment</strong> to analyze your profile, food diary, symptoms, and lab results.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* ── Main Assessment Card (Donut Left + Progress Bars Right) ── */}
+          <div className="nw-card ai-main-card">
+            <div className="ai-main-grid">
+              {/* Left: Overall Risk Donut */}
+              <div className="ai-donut-panel">
+                <svg width="160" height="160" viewBox="0 0 160 160" aria-label="Overall deficiency risk">
+                  <circle cx="80" cy="80" r={ringRadius} fill="none" stroke="#EDF2EF" strokeWidth="13" />
+                  <circle
+                    cx="80"
+                    cy="80"
+                    r={ringRadius}
+                    fill="none"
+                    stroke={getBarColor(overallLevel)}
+                    strokeWidth="13"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCirc}
+                    strokeDashoffset={ringOffset}
+                    transform="rotate(-90 80 80)"
+                  />
+                  <text x="80" y="76" textAnchor="middle" fontSize="30" fontWeight="800" fill="#14221B">
+                    {overallRiskPct}%
+                  </text>
+                  <text x="80" y="96" textAnchor="middle" fontSize="12" fontWeight="600" fill="#52635A">
+                    Overall Risk
+                  </text>
+                </svg>
+
+                <span className={`status-pill ${getPillClass(overallLevel)}`} style={{ marginTop: '0.5rem' }}>
+                  {overallLevel} Risk Profile
+                  <InfoTooltip
+                    title="Risk classification thresholds"
+                    text="Low (< 35%), Moderate (35%–69%), High (≥ 70%). Confidence reflects how many data sources (Profile, Food Diary, Symptoms, Blood Tests) contributed to your assessment."
+                  />
+                </span>
+              </div>
+
+              {/* Right: Deficiency Risk (By Nutrient) */}
+              <div className="ai-bars-panel">
+                <h3 className="ai-bars-title">
+                  Deficiency Risk <span className="dash-card-muted">(By Nutrient)</span>
+                  <InfoTooltip
+                    title="Prediction confidence & risk levels"
+                    text="Click any nutrient row to inspect its top ML risk factors. Logging Food Diary meals, symptoms, and blood test values raises model confidence from Low to High."
+                  />
+                </h3>
+                <div className="ai-nutrient-list">
+                  {sortedPredictions.map((pred) => {
+                    const pct = Math.round(pred.risk_pct || 0);
+                    const isSelected = pred.nutrient === activePred?.nutrient;
+                    return (
+                      <button
+                        key={pred.nutrient}
+                        type="button"
+                        className={`ai-nutrient-row ${isSelected ? 'selected' : ''}`}
+                        onClick={() => setSelectedNutrient(pred.nutrient)}
+                      >
+                        <span className="ai-nutrient-name">
+                          {NUTRIENT_LABELS[pred.nutrient] || pred.nutrient}
+                          {pred.confidence_level && (
+                            <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+                              Confidence: {pred.confidence_level}
+                            </span>
+                          )}
+                        </span>
+                        <div className="dash-nutrient-track">
+                          <div
+                            className="dash-nutrient-fill"
+                            style={{ width: `${pct}%`, backgroundColor: getBarColor(pred.risk_level) }}
+                          />
+                        </div>
+                        <span className="ai-nutrient-pct">{pct}%</span>
+                        <span className={`status-pill ${getPillClass(pred.risk_level)}`}>
+                          {pred.risk_level}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ── Bottom Collapsible Explanation Bar ── */}
+          <div className="nw-card ai-explain-card">
+            <button
+              type="button"
+              className="ai-explain-header"
+              onClick={() => setExplainOpen((o) => !o)}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                <span>💡</span>
+                <strong>
+                  Key Factors (Top Contributors — {NUTRIENT_LABELS[activePred?.nutrient] || activePred?.nutrient})
+                </strong>
+              </div>
+              <span className="ai-explain-toggle">
+                {explainOpen ? 'Hide Explanation ⌃' : 'View Explanation ⌄'}
+              </span>
+            </button>
+
+            {explainOpen && activePred && (
+              <div className="ai-explain-body fade-in">
+                {activePred.lab_evidence && (
+                  <div className="ai-lab-note">
+                    🩸 <strong>Lab Evidence:</strong> {activePred.lab_evidence}
+                  </div>
+                )}
+
+                <div className="ai-factors-grid">
+                  {(activePred.contributing_factors || []).map((f, idx) => (
+                    <div key={idx} className="ai-factor-chip">
+                      <strong>{formatFeatureLabel(f.feature || f.factor || f.name)}</strong>
+                      <span>
+                        {f.impact || f.description || (f.shap_value != null ? `Risk impact: ${f.shap_value > 0 ? '+' : ''}${Number(f.shap_value).toFixed(2)}` : 'Model contributor')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {recommendations.length > 0 && (
+                  <div className="ai-recs-summary">
+                    <strong>Actionable Dietary &amp; Supplement Guidance:</strong>
+                    <ul>
+                      {recommendations.slice(0, 4).map((rec, i) => {
+                        if (typeof rec === 'string') return <li key={i}>{rec}</li>;
+                        const headline = rec.title || NUTRIENT_LABELS[rec.nutrient] || 'Dietary Guidance';
+                        const tip = rec.absorption_tip || rec.clinical_guidance || rec.recommendation || rec.message || '';
+                        const foods = Array.isArray(rec.suggested_foods) && rec.suggested_foods.length > 0
+                          ? ` Top sources: ${rec.suggested_foods.slice(0, 3).join(', ')}.`
+                          : '';
+                        const supp = rec.supplement_guidance;
+                        return (
+                          <li key={i}>
+                            <strong>{headline}:</strong> {tip}{foods}
+                            {supp && (
+                              <div style={{ marginTop: '0.25rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                💊 <strong>Supplement option:</strong> {supp.recommended_form} ({supp.typical_rda_range}). {supp.caution_note}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
